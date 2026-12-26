@@ -4,3 +4,7 @@ ignoredBuiltDependencies:
   - protobufjs
   - sharp
   - unrs-resolver
+
+# jwks-rsa 4 loads the ESM-only jose 6 with require(), which Vercel's runtime rejects (ERR_REQUIRE_ESM).
+overrides:
+  jwks-rsa: ^3.2.2
