@@ -1,17 +1,16 @@
 import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { getClaims, setClaims, type Claims } from "@/server/auth/identity";
 import { requireUser } from "@/server/auth/current-user";
 import { db } from "@/server/db/client";
 import { students, teachers } from "@/server/db/schema";
-import { write, type UnitOfWork } from "@/server/db/unit-of-work";
+import { write } from "@/server/db/unit-of-work";
 import { conflict, notFound } from "@/server/errors";
 import { requiredText } from "@/server/input";
 import { service } from "@/server/service";
 import { deleteObjects } from "@/server/storage";
 import { digitsOnly, MIN_BIRTH_DATE, PROFILE_FIELDS, splitDisplayName, type ProfilePayload } from "../fields";
-import { isRole, type Role } from "../roles";
+import type { Role } from "../roles";
 import type { Account, Profile } from "../types";
 import { purgeStudent, purgeTeacher } from "./purge";
 import { isoDate } from "@/lib/dates";
@@ -69,38 +68,17 @@ export const getMyAccount = service(async (): Promise<Account> => {
   };
 });
 
-/**
- * Firebase and Postgres cannot share a transaction: the claim is written last, inside the transaction, so its failure
- * rolls the row back; if the commit itself fails, the previous claims are restored.
- */
-async function writeWithClaims<T>(uid: string, work: (uow: UnitOfWork, claims: Claims) => Promise<{ result: T; claims: Claims }>) {
-  const previous = await getClaims(uid);
-  let claimsWritten = false;
-  try {
-    return await write(uid, async (uow) => {
-      const { result, claims } = await work(uow, previous);
-      await setClaims(uid, claims);
-      claimsWritten = true;
-      return result;
-    });
-  } catch (error) {
-    if (claimsWritten) await setClaims(uid, previous);
-    throw error;
-  }
-}
-
 export const registerProfile = service(async (role: Role, payload: ProfilePayload): Promise<Profile> => {
   const user = await requireUser();
   const input = profileInput.parse(payload);
   const names = splitDisplayName(user.name);
 
-  return writeWithClaims(user.uid, async (uow, claims) => {
+  return write(user.uid, async (uow) => {
     // One account has one role: serialize concurrent sign-ups of the same user.
     await uow.tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${user.uid}, 0))`);
     const existing = await findProfiles(user.uid, uow.tx);
     if (existing[role]) throw conflict("already_registered");
-    const registered = existing.teacher ? "teacher" : existing.student ? "student" : claims.role;
-    if (isRole(registered) && registered !== role) throw conflict("other_role");
+    if (existing.teacher || existing.student) throw conflict("other_role");
 
     const row = await uow.insert(tables[role], {
       firebaseUid: user.uid,
@@ -108,7 +86,7 @@ export const registerProfile = service(async (role: Role, payload: ProfilePayloa
       lastName: names.lastName.slice(0, 150) || null,
       ...input,
     });
-    return { result: toProfile(row), claims: { ...claims, role } };
+    return toProfile(row);
   });
 });
 
@@ -126,9 +104,8 @@ export const unregister = service(async (): Promise<void> => {
   const { teacher, student } = await findProfiles(user.uid);
   if (!teacher && !student) throw notFound("Profile");
 
-  const orphans = await writeWithClaims(user.uid, async (uow, claims) => ({
-    result: teacher ? await purgeTeacher(uow, teacher.id) : await purgeStudent(uow, student!.id),
-    claims: Object.fromEntries(Object.entries(claims).filter(([key]) => key !== "role")),
-  }));
+  const orphans = await write(user.uid, (uow) =>
+    teacher ? purgeTeacher(uow, teacher.id) : purgeStudent(uow, student!.id),
+  );
   await deleteObjects(orphans);
 });

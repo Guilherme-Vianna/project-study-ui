@@ -4,17 +4,16 @@ import { getMyAccount, registerProfile, unregister, updateMyProfile } from "@/fe
 import { createInvite, listMyStudents, listMyTeachers } from "@/features/enrollments/server/service";
 import { uploadImage } from "@/features/images/server/service";
 import { db } from "@/server/db/client";
-import { exercisesHistory, studentsHistory, teachers, teachersHistory } from "@/server/db/schema";
-import { as, classroom, failsWith, identity, newExercise, newSubject, newUser, operations, storage } from "./world";
+import { exercisesHistory, studentsHistory, teachersHistory } from "@/server/db/schema";
+import { as, classroom, failsWith, newExercise, newSubject, newUser, operations, storage } from "./world";
 
 describe("account", () => {
   it("requires a session", async () => {
     await failsWith(getMyAccount(), 401, "unauthorized");
   });
 
-  it("registers a teacher with normalized data, the role claim and history", async () => {
+  it("registers a teacher with normalized data and history", async () => {
     const user = newUser();
-    identity.claims.set(user.uid, { tenant: "school-a" });
     const profile = await as(user, () =>
       registerProfile("teacher", {
         firstName: " Ada ",
@@ -26,7 +25,6 @@ describe("account", () => {
     );
 
     expect(profile).toMatchObject({ firstName: "Ada", postalCode: "01310100", mobilePhone: "+5511987654321", profileComplete: true });
-    expect(identity.claims.get(user.uid)).toEqual({ tenant: "school-a", role: "teacher" });
     expect(await as(user, getMyAccount)).toMatchObject({ role: "teacher", teacher: { id: profile.id }, student: null });
     expect(await operations(teachersHistory, user)).toEqual(["insert"]);
   });
@@ -54,13 +52,6 @@ describe("account", () => {
     await failsWith(as(user, () => registerProfile(role === "teacher" ? "student" : "teacher", {})), 409, "other_role");
   });
 
-  it("rolls the registration back when Firebase refuses the claim", async () => {
-    const user = newUser();
-    identity.failNextWrite = true;
-    await failsWith(as(user, () => registerProfile("teacher", {})), 503);
-    expect(await db().$count(teachers, eq(teachers.firebaseUid, user.uid))).toBe(0);
-  });
-
   it("closes the previous history version on update", async () => {
     const user = newUser();
     await as(user, () => registerProfile("student", { firstName: "Ada" }));
@@ -85,7 +76,6 @@ describe("account", () => {
     await as(teacher, unregister);
 
     expect(storage.objects.has(image.objectName)).toBe(false);
-    expect(identity.claims.get(teacher.uid)).toEqual({});
     expect((await as(teacher, getMyAccount)).role).toBeNull();
     expect(await as(student, listMyTeachers)).toEqual([]);
     expect(await operations(exercisesHistory, teacher)).toEqual(["insert", "delete"]);

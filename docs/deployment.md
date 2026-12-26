@@ -13,8 +13,7 @@ docker build -t project-study \
   --build-arg NEXT_PUBLIC_FIREBASE_APP_ID=... .
 ```
 
-At runtime set `DATABASE_URL` and `FIREBASE_CREDENTIALS_BASE64` (unless the platform's service account has Firebase
-Authentication Admin). See the table in the README.
+At runtime set `DATABASE_URL`. No Firebase service account is needed. See the table in the README.
 
 - Health checks: `GET /api/health` (process) and `GET /api/health/ready` (database).
 - Pending migrations run before the server accepts requests; if one fails, the new revision does not become ready.
@@ -28,5 +27,7 @@ Authentication Admin). See the table in the README.
    changes no table.
 4. Check `/api/health/ready` and sign in. Until the first new migration, the old API can still run on the same database, so
    rolling back is only a matter of routing traffic back.
+   Exception: the old API reads the role from a Firebase claim that this app does not write, so accounts registered here have
+   no role there.
 5. Turn the API service and its Redis off. `API_BASE_URL`, `INVITE_BASE_URL`, `CORS_ORIGINS`, `REDIS_URL`, `CACHE_*` and
    `LLM_*` are no longer used.

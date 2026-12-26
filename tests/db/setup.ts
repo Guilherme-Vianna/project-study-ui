@@ -10,10 +10,6 @@ vi.mock("@/server/auth/session", async () => {
   const { currentUser } = await import("./world");
   return { getSessionUser: async () => currentUser.getStore() ?? null };
 });
-vi.mock("@/server/auth/identity", async () => {
-  const { identity } = await import("./world");
-  return { getClaims: identity.getClaims, setClaims: identity.setClaims };
-});
 vi.mock("@/server/storage", async () => {
   const { storage } = await import("./world");
   return storage;

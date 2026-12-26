@@ -13,20 +13,6 @@ export type Person = User & { id: string };
 
 export const currentUser = new AsyncLocalStorage<User>();
 
-const claims = new Map<string, Record<string, unknown>>();
-export const identity = {
-  claims,
-  failNextWrite: false,
-  getClaims: async (uid: string) => ({ ...claims.get(uid) }),
-  setClaims: async (uid: string, value: Record<string, unknown>) => {
-    if (identity.failNextWrite) {
-      identity.failNextWrite = false;
-      throw new AppError(503, "unavailable");
-    }
-    claims.set(uid, value);
-  },
-};
-
 const objects = new Map<string, Buffer>();
 export const storage = {
   objects,

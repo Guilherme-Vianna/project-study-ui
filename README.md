@@ -9,8 +9,7 @@ Requires Node 22, pnpm 10 and Docker.
 
 1. In the Firebase console, enable the **Google** and **Email/Password** sign-in providers and register a Web app.
    Check that `localhost` is under Authentication → Settings → Authorized domains.
-2. Create a service account key (Project settings → Service accounts). The app uses it to write each user's role.
-3. Configure and run:
+2. Configure and run:
 
    ```bash
    cp .env.example .env.local
@@ -30,7 +29,6 @@ Open http://localhost:3000. Migrations are applied on startup.
 | `RUN_MIGRATIONS_ON_STARTUP` | Default `true` |
 | `TEST_DATABASE_URL` | Database for `pnpm test` (default `app_test` on localhost) |
 | `NEXT_PUBLIC_FIREBASE_*` | Firebase Web app config, read at build time |
-| `FIREBASE_CREDENTIALS_BASE64` or `GOOGLE_APPLICATION_CREDENTIALS` | Service account: base64 of the JSON key, or its path. On Google Cloud the default account is used |
 | `NEXT_PUBLIC_IMAGE_UPLOADS` | Keep `false`: there is no image storage provider yet (`src/server/storage.ts`), so uploads answer 503 (build time) |
 
 ## Scripts

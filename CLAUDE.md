@@ -16,7 +16,7 @@ Full-stack Next.js app: teachers create study plans, students follow them. There
 backend (`project-study-api`) was ported to `src/features/*/server` and keeps the same Postgres schema.
 
 - Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4 (tokens in `src/app/globals.css` `@theme`)
-- PostgreSQL via Drizzle ORM + `pg`; Zod validates every service input; Firebase Admin writes the role claim.
+- PostgreSQL via Drizzle ORM + `pg`; Zod validates every service input.
   Image storage has no provider for now: the next one goes behind the three functions of `src/server/storage.ts`
 - pnpm is the only package manager (`packageManager` + `preinstall: only-allow pnpm`); never use npm or yarn
 - Cache Components and Partial Prefetching are on: anything reading `cookies()` must be inside `<Suspense>`
@@ -33,8 +33,8 @@ backend (`project-study-api`) was ported to `src/features/*/server` and keeps th
    persisted Firebase user without asking for credentials again.
 5. `src/proxy.ts` only does optimistic redirects by cookie presence (`PROTECTED_PATHS`; keep its `matcher` in sync); pages
    re-verify via `loadCurrentAccount()` or the guards in `features/account/server/guards.ts`.
-6. The role comes from the database (a row in `teachers` or `students`). Registration also writes the Firebase claim
-   `role`, under an advisory lock, and undoes one side when the other fails (`writeWithClaims`).
+6. The role comes from the database (a row in `teachers` or `students`). Registration takes an
+   advisory lock to keep one role per account. Nothing is written to Firebase, so no service account is needed.
 
 ## Server layers
 
@@ -63,7 +63,7 @@ backend (`project-study-api`) was ported to `src/features/*/server` and keeps th
 ## Tests
 
 - **At most 100 tests in total**, and the suite must stay fast (about 10 s). To add one, merge or replace another.
-- `tests/db` (50): services against real Postgres, called as a user with `as(user, () => …)`. Each test registers its own
+- `tests/db` (49): services against real Postgres, called as a user with `as(user, () => …)`. Each test registers its own
   accounts, so nothing is truncated and files run in parallel. Firebase and storage are in-memory (`tests/db/world.ts`).
 - `src/**/*.test.ts` (node) and `src/**/*.test.tsx` (jsdom), next to the code: pure rules, action messages, key flows.
 
