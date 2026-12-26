@@ -2,7 +2,7 @@ import Image from "next/image";
 
 export function ImageThumb({ url, alt, className = "size-20" }: { url: string | null; alt: string; className?: string }) {
   return (
-    <span className={`relative block shrink-0 overflow-hidden rounded-xl border border-border bg-canvas ${className}`}>
+    <span className={`relative block shrink-0 overflow-hidden rounded border border-border bg-canvas ${className}`}>
       {url ? (
         <Image src={url} alt={alt} fill unoptimized sizes="160px" className="object-cover" />
       ) : (

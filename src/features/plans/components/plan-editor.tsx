@@ -1,15 +1,17 @@
 "use client";
 
-import Link from "next/link";
+import { IconButton } from "@/components/ui/icon-button";
+import { FormSection } from "@/components/ui/form-section";
+import { EditorFooter } from "@/components/app/editor-footer";
+import { useUnsavedWarning } from "@/components/app/use-unsaved-warning";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { ExerciseEditor } from "@/features/exercises/components/exercise-editor";
 import { SubjectFormDialog, type SubjectDraft } from "@/features/subjects/components/subject-form-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { BooksIcon, ClipboardIcon, PlusIcon } from "@/components/ui/icons";
+import { CloseIcon, PlusIcon } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/modal";
 import { TextAreaField } from "@/components/ui/text-area-field";
 import { TextField } from "@/components/ui/text-field";
@@ -30,9 +32,6 @@ type PlanEditorProps = {
   cancelHref: string;
   assignedCount?: number;
 };
-
-const iconButton =
-  "inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-muted focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-30";
 
 export function PlanEditor({
   planId,
@@ -56,14 +55,7 @@ export function PlanEditor({
   const [creatingExercise, setCreatingExercise] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (!dirty || pending) return;
-    function warn(event: BeforeUnloadEvent) {
-      event.preventDefault();
-    }
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, pending]);
+  useUnsavedWarning(dirty && !pending);
 
   const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
   const planSubjectIds = draft.subjects.map((item) => item.subjectId);
@@ -149,7 +141,7 @@ export function PlanEditor({
 
   return (
     <>
-      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid items-start gap-6 pb-28 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-w-0 flex-col gap-6">
           {formError && (
             <div data-form-error="true" tabIndex={-1} className="outline-none">
@@ -164,7 +156,7 @@ export function PlanEditor({
             </Alert>
           )}
 
-          <Section title="Sobre o plano">
+          <FormSection title="Sobre o plano">
             <TextField
               label="Nome do plano"
               name="title"
@@ -189,64 +181,46 @@ export function PlanEditor({
               disabled={pending}
               onChange={(event) => change((current) => ({ ...current, description: event.target.value }))}
             />
-          </Section>
+          </FormSection>
 
-          <Section
+          <FormSection
             title="Assuntos e metas semanais"
             description="Quantas horas por semana o aluno deve estudar cada assunto. Os dias são uma sugestão."
-            icon={<BooksIcon className="size-5" />}
           >
             {draft.subjects.length > 0 && (
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col divide-y divide-border border-y border-border">
                 {draft.subjects.map((item) => {
-                  const subject = subjectById.get(item.subjectId);
-                  const name = subject?.name ?? "Assunto removido";
-                  const error = errors.subjectHours?.[item.subjectId];
+                  const name = subjectById.get(item.subjectId)?.name ?? "Assunto removido";
                   return (
-                    <li key={item.subjectId} className="flex flex-col gap-3 rounded-2xl border border-border p-4 sm:flex-row sm:items-start">
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium text-ink">{name}</p>
-                        <div className="mt-2">
-                          <WeekdayPicker
-                            label={`Dias sugeridos para ${name}`}
-                            value={item.weekdays}
-                            disabled={pending}
-                            onChange={(weekdays) => updateSubject(item.subjectId, { weekdays })}
-                          />
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-2">
-                        <div className="w-36">
-                          <label className="sr-only" htmlFor={`weekly-${item.subjectId}`}>
-                            Horas por semana de {name}
-                          </label>
-                          <div className="relative">
-                            <input
-                              id={`weekly-${item.subjectId}`}
-                              inputMode="decimal"
-                              value={item.weeklyHours}
-                              placeholder="Ex.: 3"
-                              aria-invalid={error ? true : undefined}
-                              disabled={pending}
-                              onChange={(event) => updateSubject(item.subjectId, { weeklyHours: event.target.value })}
-                              className={`h-11 w-full rounded-full border bg-surface pl-4 pr-16 text-base text-ink placeholder:text-muted focus:outline-2 ${
-                                error ? "border-danger focus:outline-danger" : "border-border-strong focus:border-primary focus:outline-primary"
-                              }`}
-                            />
-                            <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-muted">h/sem</span>
-                          </div>
-                          {error && <p className="mt-1 text-xs text-danger">{error}</p>}
-                        </div>
-                        <button
-                          type="button"
-                          aria-label={`Tirar ${name} do plano`}
-                          title="Tirar do plano"
+                    <li key={item.subjectId} className="flex flex-col gap-3 py-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="pt-2 font-semibold text-ink">{name}</p>
+                        <IconButton
+                          label={`Tirar ${name} do plano`}
                           disabled={pending}
                           onClick={() => change((current) => ({ ...current, subjects: current.subjects.filter((entry) => entry.subjectId !== item.subjectId) }))}
-                          className={`${iconButton} mt-1 hover:bg-danger-soft hover:text-danger`}
                         >
-                          <XIcon />
-                        </button>
+                          <CloseIcon />
+                        </IconButton>
+                      </div>
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                        <TextField
+                          label="Horas por semana"
+                          aria-label={`Horas por semana de ${name}`}
+                          inputMode="decimal"
+                          value={item.weeklyHours}
+                          placeholder="Ex.: 3"
+                          error={errors.subjectHours?.[item.subjectId]}
+                          disabled={pending}
+                          className="sm:w-44"
+                          onChange={(event) => updateSubject(item.subjectId, { weeklyHours: event.target.value })}
+                        />
+                        <WeekdayPicker
+                          label={`Dias sugeridos para ${name}`}
+                          value={item.weekdays}
+                          disabled={pending}
+                          onChange={(weekdays) => updateSubject(item.subjectId, { weekdays })}
+                        />
                       </div>
                     </li>
                   );
@@ -258,26 +232,23 @@ export function PlanEditor({
               <p className="text-sm font-medium text-ink">{draft.subjects.length ? "Adicionar mais assuntos" : "Escolha os assuntos do plano"}</p>
               <div className="flex flex-wrap gap-2">
                 {unusedSubjects.map((subject) => (
-                  <button
+                  <Button
                     key={subject.id}
-                    type="button"
                     disabled={pending || draft.subjects.length >= PLAN_LIMITS.subjects}
                     onClick={() => addSubjects([subject.id])}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-sm text-ink hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+                    variant="secondary"
                   >
-                    <PlusIcon className="size-4" />
+                    <PlusIcon />
                     {subject.name}
-                  </button>
+                  </Button>
                 ))}
-                <button
-                  type="button"
+                <Button
                   disabled={pending}
                   onClick={() => setSubjectDraft({ id: null, name: "", description: "" })}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-primary px-3 text-sm font-medium text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  variant="link"
                 >
-                  <PlusIcon className="size-4" />
                   Novo assunto
-                </button>
+                </Button>
               </div>
             </div>
             {errors.subjects && (
@@ -285,31 +256,26 @@ export function PlanEditor({
                 {errors.subjects}
               </p>
             )}
-          </Section>
+          </FormSection>
 
-          <Section
+          <FormSection
             title="Exercícios do plano"
             description="Entram sozinhos: o aluno vê todos os seus exercícios que tenham algum assunto do plano, inclusive os que você criar depois."
-            icon={<ClipboardIcon className="size-5" />}
           >
             {planSubjectIds.length === 0 ? (
-              <p className="rounded-2xl bg-canvas px-4 py-3 text-sm text-muted">Escolha os assuntos para ver quais exercícios entram no plano.</p>
+              <p className="text-sm text-muted">Escolha os assuntos para ver quais exercícios entram no plano.</p>
             ) : available.length === 0 ? (
-              <p className="rounded-2xl bg-accent-soft px-4 py-3 text-sm text-ink">
-                Nenhum exercício seu usa esses assuntos ainda. Crie um para que os alunos tenham o que praticar.
-              </p>
+              <Alert tone="info">Nenhum exercício seu usa esses assuntos ainda. Crie um para que os alunos tenham o que praticar.</Alert>
             ) : (
               <div className="flex flex-col gap-2">
                 <p className="text-sm text-ink">
                   <strong>{available.length}</strong> {available.length === 1 ? "exercício disponível" : "exercícios disponíveis"} para os alunos:
                 </p>
-                <ul className="flex flex-wrap gap-1.5">
+                <ul className="list-disc pl-5 text-sm text-ink">
                   {available.slice(0, 12).map((exercise) => (
-                    <li key={exercise.id} className="rounded-full border border-border bg-canvas px-2.5 py-0.5 text-xs text-ink">
-                      {exercise.title}
-                    </li>
+                    <li key={exercise.id}>{exercise.title}</li>
                   ))}
-                  {available.length > 12 && <li className="px-1 text-xs text-muted">e mais {available.length - 12}</li>}
+                  {available.length > 12 && <li className="text-muted">e mais {available.length - 12}</li>}
                 </ul>
               </div>
             )}
@@ -318,53 +284,32 @@ export function PlanEditor({
                 Criar exercício
               </Button>
             </div>
-          </Section>
+          </FormSection>
+
+          <EditorFooter
+            dirty={dirty}
+            pending={pending}
+            submitLabel={planId ? "Salvar alterações" : "Criar plano"}
+            discardDescription="O que você mudou neste plano será perdido. Assuntos e exercícios criados aqui continuam salvos."
+            cancelHref={cancelHref}
+            onLeave={() => {
+              setDirty(false);
+              router.push(cancelHref);
+            }}
+          />
         </div>
 
-        <aside aria-label="Resumo do plano" className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 lg:sticky lg:top-24">
+        <aside aria-label="Resumo do plano" className="sticky top-6 hidden flex-col gap-4 rounded-card bg-surface shadow-card p-5 xl:flex">
           <p className="font-semibold text-ink">Resumo</p>
-          <dl className="grid grid-cols-2 gap-4 lg:grid-cols-1">
-            <Stat label="Meta semanal" value={weekly ? formatHours(weekly) : "—"} hint={`máx. ${PLAN_LIMITS.weeklyHours}h`} warn={weekly > PLAN_LIMITS.weeklyHours} />
+          <dl className="grid gap-4">
+            <Stat label="Meta semanal" value={formatHours(weekly)} hint={`máx. ${PLAN_LIMITS.weeklyHours}h`} warn={weekly > PLAN_LIMITS.weeklyHours} />
             <Stat label="Assuntos" value={String(draft.subjects.length)} />
             <Stat label="Exercícios disponíveis" value={String(available.length)} />
           </dl>
-          <p className="rounded-2xl bg-primary-soft p-3 text-sm text-ink">
+          <p className="text-sm text-muted">
             Cada resposta do aluno soma horas em todos os assuntos do plano ligados ao exercício.
           </p>
         </aside>
-
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface/95 backdrop-blur">
-          <div className="mx-auto flex max-w-7xl items-center justify-end gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            {dirty ? (
-              <ConfirmDialog
-                title="Descartar alterações?"
-                description="O que você mudou neste plano será perdido. Assuntos e exercícios criados aqui continuam salvos."
-                confirmLabel="Descartar"
-                pendingLabel="Saindo…"
-                onConfirm={async () => {
-                  setDirty(false);
-                  router.push(cancelHref);
-                  return { ok: true };
-                }}
-                trigger={(open) => (
-                  <Button variant="secondary" disabled={pending} onClick={open}>
-                    Cancelar
-                  </Button>
-                )}
-              />
-            ) : (
-              <Link
-                href={cancelHref}
-                className="inline-flex h-12 items-center rounded-full px-6 font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                Cancelar
-              </Link>
-            )}
-            <Button type="submit" block={false} loading={pending} loadingLabel="Salvando…">
-              {planId ? "Salvar alterações" : "Criar plano"}
-            </Button>
-          </div>
-        </div>
       </form>
 
       <SubjectFormDialog
@@ -393,38 +338,14 @@ export function PlanEditor({
   );
 }
 
-function Section({ title, description, icon, children }: { title: string; description?: string; icon?: ReactNode; children: ReactNode }) {
-  return (
-    <fieldset className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 sm:p-6">
-      <legend className="sr-only">{title}</legend>
-      <div aria-hidden="true" className="flex items-start gap-3">
-        {icon && <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">{icon}</span>}
-        <div>
-          <p className="text-lg font-semibold text-ink">{title}</p>
-          {description && <p className="mt-1 text-sm text-muted">{description}</p>}
-        </div>
-      </div>
-      {children}
-    </fieldset>
-  );
-}
-
 function Stat({ label, value, hint, warn = false }: { label: string; value: string; hint?: string; warn?: boolean }) {
   return (
     <div>
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className={`text-xl font-semibold ${warn ? "text-danger" : "text-ink"}`}>
+      <dd className={`font-display text-xl font-semibold tracking-tight ${warn ? "text-danger" : "text-ink"}`}>
         {value}
         {hint && <span className="ml-1 text-xs font-normal text-muted">{hint}</span>}
       </dd>
     </div>
-  );
-}
-
-function XIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden="true">
-      <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-    </svg>
   );
 }

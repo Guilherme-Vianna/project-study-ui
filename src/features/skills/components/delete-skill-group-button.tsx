@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@/components/ui/icon-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TrashIcon } from "@/components/ui/icons";
 import { deleteSkillGroupAction } from "@/features/skills/actions";
@@ -13,15 +14,14 @@ export function DeleteSkillGroupButton({ groupId, name }: { groupId: string; nam
       pendingLabel="Excluindo…"
       onConfirm={() => deleteSkillGroupAction(groupId)}
       trigger={(open) => (
-        <button
-          type="button"
+        <IconButton
           onClick={open}
-          aria-label={`Excluir ${name}`}
-          title="Excluir"
-          className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-primary"
+          label={`Excluir ${name}`}
+          
+          
         >
           <TrashIcon />
-        </button>
+        </IconButton>
       )}
     />
   );

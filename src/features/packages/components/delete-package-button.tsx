@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TrashIcon } from "@/components/ui/icons";
 import { deletePackageAction } from "@/features/packages/actions";
@@ -13,13 +14,12 @@ export function DeletePackageButton({ packageId, title }: { packageId: string; t
       pendingLabel="Excluindo…"
       onConfirm={() => deletePackageAction(packageId)}
       trigger={(show) => (
-        <button
-          type="button"
+        <Button
           onClick={show}
-          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 self-start rounded-full px-4 text-sm font-medium text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-primary"
+          variant="dangerLink" className="self-start"
         >
           <TrashIcon className="size-4" /> Excluir pacote
-        </button>
+        </Button>
       )}
     />
   );

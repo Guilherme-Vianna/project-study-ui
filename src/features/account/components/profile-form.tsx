@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button-link";
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -107,7 +107,7 @@ export function ProfileForm({
       )}
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-4 text-lg font-semibold text-ink">{audience}</legend>
+        <legend className="mb-4 font-display text-lg font-semibold tracking-tight text-ink">{audience}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             {...fieldProps("firstName")}
@@ -123,7 +123,7 @@ export function ProfileForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-1 text-lg font-semibold text-ink">Dados pessoais</legend>
+        <legend className="mb-1 font-display text-lg font-semibold tracking-tight text-ink">Dados pessoais</legend>
         <p className="text-sm text-muted">
           Ficam visíveis só para você. Se preferir, preencha depois em &quot;Editar perfil&quot;.
         </p>
@@ -161,12 +161,12 @@ export function ProfileForm({
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
         {cancelHref && (
-          <Link
+          <ButtonLink
             href={cancelHref}
-            className="inline-flex h-12 items-center justify-center rounded-full px-6 font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            variant="link"
           >
             Cancelar
-          </Link>
+          </ButtonLink>
         )}
         <Button type="submit" className="sm:w-auto" loading={pending} loadingLabel={pendingLabel}>
           {submitLabel}

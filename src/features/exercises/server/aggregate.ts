@@ -1,5 +1,5 @@
 import "server-only";
-import { type SQL } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import type { StudentExercise } from "@/features/attempts/types";
 import { db } from "@/server/db/client";
 import { exerciseImages, exerciseOptions, exerciseQuestions, exercises, exerciseSkills, exerciseSubjects } from "@/server/db/schema";
@@ -96,4 +96,11 @@ export function toExerciseSummary(exercise: ExerciseAggregate): ExerciseSummary 
     questionCount: exercise.questions.length,
     subjects: toSubjects(exercise),
   };
+}
+
+/** Whether any of these exercises does not exist or belongs to another teacher. */
+export async function missingExercises(teacherId: string, exerciseIds: string[]) {
+  const ids = [...new Set(exerciseIds)];
+  if (ids.length === 0) return false;
+  return (await db().$count(exercises, and(eq(exercises.teacherId, teacherId), inArray(exercises.id, ids)))) < ids.length;
 }

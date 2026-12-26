@@ -15,6 +15,8 @@ import {
   exercises,
   exerciseSkills,
   exerciseSubjects,
+  learningPathStepExercises,
+  mockExamItems,
 } from "@/server/db/schema";
 import { write, type UnitOfWork } from "@/server/db/unit-of-work";
 import { conflict, notFound, unprocessable } from "@/server/errors";
@@ -182,6 +184,8 @@ export const deleteExercise = service(async (exerciseId: string): Promise<void> 
     await uow.delete(exerciseSkills, eq(exerciseSkills.exerciseId, id));
     await uow.delete(exerciseImages, eq(exerciseImages.exerciseId, id));
     await uow.delete(exercisePackageItems, eq(exercisePackageItems.exerciseId, id));
+    await uow.delete(mockExamItems, eq(mockExamItems.exerciseId, id));
+    await uow.delete(learningPathStepExercises, eq(learningPathStepExercises.exerciseId, id));
     await uow.deleteIds(exercises, [id]);
   });
 });

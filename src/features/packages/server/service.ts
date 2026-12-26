@@ -5,7 +5,7 @@ import { listAttemptsIn } from "@/features/attempts/server/service";
 import { recordAttempt, toEntries, type AttemptContext } from "@/features/attempts/server/recording";
 import type { AttemptPayload } from "@/features/attempts/model";
 import type { Attempt, StudentExerciseEntry } from "@/features/attempts/types";
-import { exerciseParts, loadExercises, toExerciseSummary } from "@/features/exercises/server/aggregate";
+import { missingExercises, exerciseParts, loadExercises, toExerciseSummary } from "@/features/exercises/server/aggregate";
 import { requireStudent, requireTeacher } from "@/server/auth/current-user";
 import { db } from "@/server/db/client";
 import {
@@ -71,10 +71,7 @@ async function findOwned(teacherId: string, packageId: string) {
 
 async function parsePackage(teacherId: string, payload: PackagePayload) {
   const data = packageInput.parse(payload);
-  const owned = data.exerciseIds.length
-    ? await db().$count(exercises, and(eq(exercises.teacherId, teacherId), inArray(exercises.id, data.exerciseIds)))
-    : 0;
-  if (owned < data.exerciseIds.length) throw unprocessable("unknown_exercises");
+  if (await missingExercises(teacherId, data.exerciseIds)) throw unprocessable("unknown_exercises");
   return data;
 }
 

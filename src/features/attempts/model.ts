@@ -9,6 +9,13 @@ export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
   rejected: "Rejeitada",
 };
 
+/** Notice shown on the page that opens after a review is saved (`?salvo=`). */
+export function savedNotice(value: string | string[] | undefined) {
+  if (value === "approved") return "Resposta aprovada. O aluno já pode ver.";
+  if (value === "rejected") return "Resposta rejeitada. O aluno já pode ver.";
+  return null;
+}
+
 export const FEEDBACK_LIMIT = 20000;
 
 export type AnswerDraft = { answerText: string; selectedOptionIds: string[] };

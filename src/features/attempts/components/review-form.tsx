@@ -1,15 +1,19 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { TextAreaField } from "@/components/ui/text-area-field";
+import { REVIEWS_PATH } from "@/lib/routes";
 import { reviewAttemptAction } from "@/features/attempts/actions";
 import { FEEDBACK_LIMIT, REVIEW_STATUS_LABELS, type ReviewStatus } from "@/features/attempts/model";
 
-type ReviewFormProps = { attemptId: string; status: ReviewStatus; feedback: string | null };
+type ReviewFormProps = { attemptId: string; status: ReviewStatus; feedback: string | null; nextHref: string | null };
 
-export function ReviewForm({ attemptId, status, feedback }: ReviewFormProps) {
+export function ReviewForm({ attemptId, status, feedback, nextHref }: ReviewFormProps) {
+  const router = useRouter();
+  const inQueue = status === "pending";
   const [text, setText] = useState(feedback ?? "");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -27,6 +31,10 @@ export function ReviewForm({ attemptId, status, feedback }: ReviewFormProps) {
     setNotice(null);
     startTransition(async () => {
       const result = await reviewAttemptAction(attemptId, next, text);
+      if (result.ok && inQueue) {
+        router.push(`${nextHref ?? REVIEWS_PATH}?salvo=${next}`);
+        return;
+      }
       setSaving(null);
       if (result.ok) setNotice(next === "pending" ? "A resposta voltou para a fila de correção." : `Correção salva: ${REVIEW_STATUS_LABELS[next].toLowerCase()}. O aluno já pode ver.`);
       else setError(result.error);
@@ -41,7 +49,7 @@ export function ReviewForm({ attemptId, status, feedback }: ReviewFormProps) {
         label="Comentário para o aluno"
         name="feedback"
         optional
-        rows={10}
+        rows={7}
         value={text}
         maxLength={FEEDBACK_LIMIT}
         placeholder="O que ficou bom, o que precisa melhorar e como estudar a partir daqui."
@@ -66,6 +74,7 @@ export function ReviewForm({ attemptId, status, feedback }: ReviewFormProps) {
           </Button>
         )}
       </div>
+      {inQueue && <p className="text-sm text-muted">{nextHref ? "Ao salvar, abrimos a próxima resposta da fila." : "Esta é a última da fila."}</p>}
     </div>
   );
 }

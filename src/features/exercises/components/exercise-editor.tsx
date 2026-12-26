@@ -1,12 +1,15 @@
 "use client";
 
-import Link from "next/link";
+import { SelectField } from "@/components/ui/select-field";
+import { FormSection } from "@/components/ui/form-section";
+import { EditorFooter } from "@/components/app/editor-footer";
+import { useUnsavedWarning } from "@/components/app/use-unsaved-warning";
+import { IconButton } from "@/components/ui/icon-button";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PlusIcon, TrashIcon } from "@/components/ui/icons";
 import { TextAreaField } from "@/components/ui/text-area-field";
 import { TextField } from "@/components/ui/text-field";
@@ -50,14 +53,7 @@ export function ExerciseEditor({ exerciseId, initialDraft, subjects, skillGroups
   const [uploadedHere] = useState(() => new Set<string>());
   const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (!dirty || pending || embedded) return;
-    function warn(event: BeforeUnloadEvent) {
-      event.preventDefault();
-    }
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, pending, embedded]);
+  useUnsavedWarning(dirty && !pending && !embedded);
 
   function change(update: (current: ExerciseDraft) => ExerciseDraft) {
     setDraft(update);
@@ -160,14 +156,14 @@ export function ExerciseEditor({ exerciseId, initialDraft, subjects, skillGroups
   const imageSlots = LIMITS.images - draft.images.length;
 
   return (
-    <form ref={formRef} noValidate onSubmit={handleSubmit} className={`flex max-w-3xl flex-col gap-6 ${embedded ? "" : "pb-28"}`}>
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-6">
       {formError && (
         <div data-form-error="true" tabIndex={-1} className="outline-none">
           <Alert tone="error">{formError}</Alert>
         </div>
       )}
 
-      <Section title="Exercício">
+      <FormSection title="Exercício">
         <TextField
           label="Título"
           name="title"
@@ -204,45 +200,41 @@ export function ExerciseEditor({ exerciseId, initialDraft, subjects, skillGroups
           {draft.images.length > 0 && (
             <ul className="flex flex-col gap-2">
               {draft.images.map((image, index) => (
-                <li key={image.imageId} className="flex items-center gap-3 rounded-2xl border border-border p-2 pr-3">
+                <li key={image.imageId} className="flex items-center gap-3 rounded border border-border p-2 pr-3">
                   <ImageThumb url={image.url} alt={image.name ?? `Imagem ${index + 1}`} className="size-16" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-ink">{image.name ?? `Imagem ${index + 1}`}</p>
-                    <label className="mt-1 flex items-center gap-2 text-xs text-muted">
-                      Mostrar
-                      <select
-                        value={image.placement}
-                        disabled={pending}
-                        onChange={(event) =>
-                          change((current) => ({
-                            ...current,
-                            images: current.images.map((item) =>
-                              item.imageId === image.imageId ? { ...item, placement: event.target.value as ImagePlacement } : item,
-                            ),
-                          }))
-                        }
-                        className="h-8 cursor-pointer rounded-full border border-border bg-surface px-2 text-xs text-ink focus:outline-2 focus:outline-primary"
-                      >
-                        {(Object.keys(PLACEMENT_LABELS) as ImagePlacement[]).map((placement) => (
-                          <option key={placement} value={placement}>
-                            {PLACEMENT_LABELS[placement]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <SelectField
+                      label="Mostrar"
+                      value={image.placement}
+                      disabled={pending}
+                      className="mt-3 max-w-56"
+                      onChange={(event) =>
+                        change((current) => ({
+                          ...current,
+                          images: current.images.map((item) =>
+                            item.imageId === image.imageId ? { ...item, placement: event.target.value as ImagePlacement } : item,
+                          ),
+                        }))
+                      }
+                    >
+                      {(Object.keys(PLACEMENT_LABELS) as ImagePlacement[]).map((placement) => (
+                        <option key={placement} value={placement}>
+                          {PLACEMENT_LABELS[placement]}
+                        </option>
+                      ))}
+                    </SelectField>
                   </div>
-                  <button
-                    type="button"
-                    aria-label={`Remover ${image.name ?? `imagem ${index + 1}`}`}
+                  <IconButton
+                    label={`Remover ${image.name ?? `imagem ${index + 1}`}`}
                     disabled={pending}
                     onClick={() => {
                       releaseImage(image.imageId);
                       change((current) => ({ ...current, images: current.images.filter((item) => item.imageId !== image.imageId) }));
                     }}
-                    className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     <TrashIcon />
-                  </button>
+                  </IconButton>
                 </li>
               ))}
             </ul>
@@ -264,11 +256,11 @@ export function ExerciseEditor({ exerciseId, initialDraft, subjects, skillGroups
           {(uploadError || errors.images) && <Alert tone="error">{uploadError ?? errors.images}</Alert>}
         </div>
         )}
-      </Section>
+      </FormSection>
 
       <div className="flex flex-col gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-ink">Questões</h2>
+          <h2 className="font-display text-lg font-semibold tracking-tight text-ink">Questões</h2>
           <p className="text-sm text-muted">
             Um exercício pode ter várias questões, de múltipla escolha ou abertas. O aluno responde todas de uma vez.
           </p>
@@ -317,7 +309,7 @@ export function ExerciseEditor({ exerciseId, initialDraft, subjects, skillGroups
         </div>
       </div>
 
-      <Section title="Organização">
+      <FormSection title="Organização">
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium text-ink">Assuntos</p>
           <SubjectPicker
@@ -349,68 +341,24 @@ export function ExerciseEditor({ exerciseId, initialDraft, subjects, skillGroups
           error={errors.estimatedHours}
           disabled={pending}
           className="sm:max-w-xs"
-          trailing={<span className="pr-4 text-sm text-muted">horas</span>}
+          trailing={<span className="text-sm">horas</span>}
           onChange={(event) => setField("estimatedHours", event.target.value)}
         />
-      </Section>
+      </FormSection>
 
-      <div
-        className={
-          embedded
-            ? "sticky bottom-0 z-10 -mx-6 -mb-6 rounded-b-3xl border-t border-border bg-surface/95 backdrop-blur"
-            : "fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface/95 backdrop-blur"
-        }
-      >
-        <div className="mx-auto flex max-w-7xl items-center justify-end gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          {dirty ? (
-            <ConfirmDialog
-              title="Descartar alterações?"
-              description="O que você escreveu neste exercício será perdido."
-              confirmLabel="Descartar"
-              pendingLabel="Saindo…"
-              onConfirm={async () => {
-                setDirty(false);
-                for (const id of uploadedHere) discardUploadedImage(id);
-                if (embedded) embedded.onCancel();
-                else router.push(EXERCISES_PATH);
-                return { ok: true };
-              }}
-              trigger={(open) => (
-                <Button variant="secondary" disabled={pending} onClick={open}>
-                  Cancelar
-                </Button>
-              )}
-            />
-          ) : embedded ? (
-            <Button variant="secondary" disabled={pending} onClick={embedded.onCancel}>
-              Cancelar
-            </Button>
-          ) : (
-            <Link
-              href={EXERCISES_PATH}
-              className="inline-flex h-12 items-center rounded-full px-6 font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              Cancelar
-            </Link>
-          )}
-          <Button type="submit" block={false} loading={pending} loadingLabel="Salvando…">
-            {embedded?.submitLabel ?? (exerciseId ? "Salvar alterações" : "Criar exercício")}
-          </Button>
-        </div>
-      </div>
+      <EditorFooter
+        dirty={dirty}
+        pending={pending}
+        submitLabel={embedded?.submitLabel ?? (exerciseId ? "Salvar alterações" : "Criar exercício")}
+        discardDescription="O que você escreveu neste exercício será perdido."
+        cancelHref={embedded ? undefined : EXERCISES_PATH}
+        onLeave={() => {
+          setDirty(false);
+          for (const id of uploadedHere) discardUploadedImage(id);
+          if (embedded) embedded.onCancel();
+          else router.push(EXERCISES_PATH);
+        }}
+      />
     </form>
-  );
-}
-
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return (
-    <fieldset className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 sm:p-6">
-      <legend className="sr-only">{title}</legend>
-      <div aria-hidden="true">
-        <p className="text-lg font-semibold text-ink">{title}</p>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
-      </div>
-      {children}
-    </fieldset>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TrashIcon } from "@/components/ui/icons";
 import { deletePlanAction, endAssignmentAction } from "@/features/plans/actions";
@@ -13,14 +14,13 @@ export function DeletePlanButton({ planId, title }: { planId: string; title: str
       pendingLabel="Excluindo…"
       onConfirm={() => deletePlanAction(planId)}
       trigger={(open) => (
-        <button
-          type="button"
+        <Button
           onClick={open}
-          className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full px-5 font-medium text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          variant="dangerLink"
         >
           <TrashIcon />
           Excluir
-        </button>
+        </Button>
       )}
     />
   );
@@ -35,14 +35,13 @@ export function EndAssignmentButton({ planId, assignmentId, studentName }: { pla
       pendingLabel="Encerrando…"
       onConfirm={() => endAssignmentAction(planId, assignmentId)}
       trigger={(open) => (
-        <button
-          type="button"
+        <Button
           onClick={open}
           aria-label={`Encerrar o plano de ${studentName}`}
-          className="inline-flex h-9 cursor-pointer items-center rounded-full px-3 text-sm font-medium text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          variant="dangerLink"
         >
           Encerrar
-        </button>
+        </Button>
       )}
     />
   );

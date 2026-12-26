@@ -1,14 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import { useId, useState, useTransition } from "react";
+import { CheckRow } from "@/components/ui/check-row";
+import { SearchField } from "@/components/ui/search-field";
+import { ButtonLink } from "@/components/ui/button-link";
+import { useState, useTransition } from "react";
 import { normalize } from "@/lib/text";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { PlusIcon, SearchIcon } from "@/components/ui/icons";
+import { PlusIcon } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/modal";
 import { STUDENTS_PATH } from "@/lib/routes";
-import { initialsOf } from "@/lib/people";
 import { assignPlanAction } from "@/features/plans/actions";
 
 export type AssignableStudent = {
@@ -37,12 +38,12 @@ export function AssignStudentButton({ planId, planTitle, students }: AssignStude
               : "Todos os seus alunos já seguem um plano."}
         </p>
         {students.length === 0 ? (
-          <Link
+          <ButtonLink
             href={STUDENTS_PATH}
-            className="inline-flex h-11 items-center justify-center rounded-full border border-border bg-surface px-5 text-sm font-medium text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            variant="secondary"
           >
             Convidar alunos
-          </Link>
+          </ButtonLink>
         ) : (
           <Button
             block={false}
@@ -93,7 +94,6 @@ function StudentPicker({
   onCancel: () => void;
   onDone: (message: string) => void;
 }) {
-  const searchId = useId();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [failures, setFailures] = useState<Failure[]>([]);
@@ -137,30 +137,16 @@ function StudentPicker({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <label htmlFor={searchId} className="sr-only">
-            Buscar aluno
-          </label>
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" />
-          <input
-            id={searchId}
-            type="search"
-            autoFocus
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar aluno pelo nome"
-            className="h-11 w-full rounded-full border border-border-strong bg-surface pl-11 pr-4 text-base text-ink placeholder:text-muted focus:border-primary focus:outline-2 focus:outline-primary"
-          />
-        </div>
+        <SearchField label="Buscar aluno" value={query} onChange={setQuery} autoFocus />
         {freeVisible.length > 1 && (
-          <button
-            type="button"
+          <Button
             onClick={toggleAll}
             disabled={pending}
-            className="h-11 cursor-pointer rounded-full px-4 text-sm font-medium text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+            variant="link"
+            className="shrink-0"
           >
             {allVisibleSelected ? "Desmarcar todos" : "Selecionar todos"}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -178,47 +164,24 @@ function StudentPicker({
       )}
 
       {visible.length === 0 ? (
-        <p className="rounded-2xl bg-surface p-6 text-center text-sm text-muted">Nenhum aluno com “{query}”.</p>
+        <p className="py-4 text-sm text-muted">Nenhum aluno com “{query}”.</p>
       ) : (
-        <ul className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto pr-1">
+        <ul className="flex max-h-[50vh] flex-col divide-y divide-border overflow-y-auto border-y border-border">
           {visible.map((student) => {
             const disabled = student.status !== "free";
             const checked = selected.includes(student.id);
             return (
               <li key={student.id}>
-                <label
-                  className={`flex items-center gap-3 rounded-2xl border bg-surface p-3 transition-colors ${
-                    disabled
-                      ? "cursor-not-allowed border-border opacity-70"
-                      : checked
-                        ? "cursor-pointer border-primary ring-1 ring-primary"
-                        : "cursor-pointer border-border hover:border-border-strong"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={disabled || pending}
-                    onChange={() => toggle(student.id)}
-                    className="size-4 cursor-pointer accent-primary disabled:cursor-not-allowed"
-                  />
-                  <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
-                    {initialsOf(student.name)}
+                <CheckRow checked={checked} disabled={disabled || pending} onChange={() => toggle(student.id)}>
+                  <span className="block font-medium">{student.name}</span>
+                  <span className="block text-sm text-muted">
+                    {student.status === "this-plan"
+                      ? "Já segue este plano"
+                      : student.status === "other-plan"
+                        ? `Segue “${student.otherPlanTitle}”. Encerre aquele plano para trocar.`
+                        : (student.phone ?? "Disponível")}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-ink">{student.name}</span>
-                    <span className="block truncate text-xs text-muted">
-                      {student.status === "this-plan"
-                        ? "Já segue este plano"
-                        : student.status === "other-plan"
-                          ? `Segue “${student.otherPlanTitle}”. Encerre aquele plano para trocar.`
-                          : (student.phone ?? "Disponível")}
-                    </span>
-                  </span>
-                  {student.status === "this-plan" && (
-                    <span className="shrink-0 rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success-strong">Neste plano</span>
-                  )}
-                </label>
+                </CheckRow>
               </li>
             );
           })}

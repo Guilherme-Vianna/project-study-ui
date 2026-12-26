@@ -6,12 +6,10 @@ const open = [{ id: "q1", type: "open_answer" as const }];
 const choice = [{ id: "q2", type: "multiple_choice" as const }];
 
 describe("validateAttempt", () => {
-  it("requires text for open answers and options for multiple choice", () => {
+  it("requires every answer, and spent hours only without an estimate", () => {
     expect(validateAttempt(blank, { questions: open, estimatedHours: 1 }).answers?.q1).toBe("Escreva sua resposta.");
     expect(validateAttempt(blank, { questions: choice, estimatedHours: 1 }).answers?.q2).toMatch(/pelo menos uma/);
-  });
 
-  it("requires spent hours only when the exercise has no estimate", () => {
     const draft: AttemptDraft = { answers: { q1: { answerText: "Resposta", selectedOptionIds: [] } }, spentHours: "" };
     expect(hasAttemptErrors(validateAttempt(draft, { questions: open, estimatedHours: 0.5 }))).toBe(false);
     expect(validateAttempt(draft, { questions: open, estimatedHours: null }).hours).toMatch(/quanto tempo/);

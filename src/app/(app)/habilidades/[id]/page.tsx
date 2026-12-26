@@ -37,8 +37,8 @@ async function EditSkillGroupForm({ params }: Pick<PageProps<"/habilidades/[id]"
   } catch (error) {
     if (error instanceof AppError && (error.status === 404 || error.status === 422)) {
       return (
-        <div className="max-w-xl rounded-3xl border border-border bg-surface p-8">
-          <h2 className="text-xl font-semibold text-ink">Grupo não encontrado</h2>
+        <div className="max-w-xl rounded-card bg-surface shadow-card p-8">
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Grupo não encontrado</h2>
           <p className="mt-2 text-muted">Ele pode ter sido excluído. Volte para a lista para ver suas habilidades.</p>
           <Link href={SKILLS_PATH} className="mt-6 inline-flex font-medium text-primary underline-offset-4 hover:underline">
             Ver habilidades

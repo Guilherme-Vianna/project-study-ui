@@ -1,6 +1,6 @@
 # project-study
 
-Study plans, exercises and weekly progress for teachers and students. One full-stack Next.js 16 app: React 19, Tailwind CSS v4,
+Study plans, exercises and weekly progress for teachers and students. One full-stack Next.js 16 app: React 19, Material UI, Tailwind CSS v4,
 PostgreSQL with Drizzle ORM and Firebase Authentication.
 
 ## Getting started
@@ -40,4 +40,4 @@ Open http://localhost:3000. Migrations are applied on startup.
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
 | `pnpm db:generate` / `pnpm db:migrate` | Create a migration from the schema / apply pending ones |
 
-Architecture and conventions: [CLAUDE.md](CLAUDE.md). Deployment and moving from the old API: [docs/deployment.md](docs/deployment.md).
+Architecture and conventions: [CLAUDE.md](CLAUDE.md).

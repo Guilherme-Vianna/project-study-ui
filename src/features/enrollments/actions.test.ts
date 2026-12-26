@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { REJECTED_SESSION_PATH } from "@/lib/routes";
 import { AppError } from "@/server/errors";
 
 const { api, refresh, getSessionUser, RedirectSignal } = vi.hoisted(() => ({
@@ -63,6 +64,6 @@ describe("invite actions", () => {
 
   it("redirects to login when the session expired", async () => {
     getSessionUser.mockResolvedValue(null);
-    expect(await redirectOf(revokeInviteAction("i1"))).toBe("/");
+    expect(await redirectOf(revokeInviteAction("i1"))).toBe(REJECTED_SESSION_PATH);
   });
 });

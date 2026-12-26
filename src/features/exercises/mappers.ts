@@ -1,5 +1,5 @@
 import type { Exercise } from "@/features/exercises/types";
-import { newOptionKey, newQuestionKey, type ExerciseDraft } from "./model";
+import { newOptionKey, newQuestionKey, questionTypes, type ExerciseDraft, type ExerciseListOption } from "./model";
 
 export function draftFromExercise(exercise: Exercise): ExerciseDraft {
   const questions = [...exercise.questions].sort((a, b) => a.position - b.position);
@@ -33,4 +33,16 @@ export function draftFromExercise(exercise: Exercise): ExerciseDraft {
         })),
     })),
   };
+}
+
+export function toExerciseListOptions(exercises: Exercise[]): ExerciseListOption[] {
+  return exercises
+    .map((exercise) => ({
+      id: exercise.id,
+      title: exercise.title,
+      types: questionTypes(exercise.questions),
+      questionCount: exercise.questions.length,
+      subjects: exercise.subjects,
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
 }

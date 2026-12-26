@@ -23,7 +23,7 @@ export default function EditProfilePage() {
         title="Editar perfil"
         description="Atualize seus dados. Campos já preenchidos podem ser alterados, mas não apagados."
       />
-      <div className="rounded-3xl border border-border bg-surface p-6 sm:p-8">
+      <div className="rounded-card bg-surface shadow-card p-6 sm:p-8">
         <Suspense fallback={<PageLoading />}>
           <EditProfileForm />
         </Suspense>

@@ -15,6 +15,12 @@ import {
   exerciseSkills,
   exerciseSubjects,
   images,
+  learningPaths,
+  learningPathStepExercises,
+  learningPathStepLinks,
+  learningPathSteps,
+  mockExamItems,
+  mockExams,
   skillGroups,
   skillLevels,
   skills,
@@ -41,6 +47,9 @@ export async function purgeTeacher(uow: UnitOfWork, teacherId: string): Promise<
   const assignments = tx.select({ id: studyPlanAssignments.id }).from(studyPlanAssignments).where(inArray(studyPlanAssignments.planId, plans));
   const packages = tx.select({ id: exercisePackages.id }).from(exercisePackages).where(eq(exercisePackages.teacherId, teacherId));
   const owned = tx.select({ id: exercises.id }).from(exercises).where(eq(exercises.teacherId, teacherId));
+  const exams = tx.select({ id: mockExams.id }).from(mockExams).where(eq(mockExams.teacherId, teacherId));
+  const paths = tx.select({ id: learningPaths.id }).from(learningPaths).where(eq(learningPaths.teacherId, teacherId));
+  const steps = tx.select({ id: learningPathSteps.id }).from(learningPathSteps).where(inArray(learningPathSteps.pathId, paths));
   const questions = tx.select({ id: exerciseQuestions.id }).from(exerciseQuestions).where(inArray(exerciseQuestions.exerciseId, owned));
   const groups = tx.select({ id: skillGroups.id }).from(skillGroups).where(eq(skillGroups.teacherId, teacherId));
   const groupSkills = tx.select({ id: skills.id }).from(skills).where(inArray(skills.groupId, groups));
@@ -54,6 +63,12 @@ export async function purgeTeacher(uow: UnitOfWork, teacherId: string): Promise<
   await uow.delete(exercisePackageItems, inArray(exercisePackageItems.packageId, packages));
   await uow.delete(exercisePackageReleases, inArray(exercisePackageReleases.packageId, packages));
   await uow.delete(exercisePackages, eq(exercisePackages.teacherId, teacherId));
+  await uow.delete(learningPathStepLinks, inArray(learningPathStepLinks.stepId, steps));
+  await uow.delete(learningPathStepExercises, inArray(learningPathStepExercises.stepId, steps));
+  await uow.delete(learningPathSteps, inArray(learningPathSteps.pathId, paths));
+  await uow.delete(learningPaths, eq(learningPaths.teacherId, teacherId));
+  await uow.delete(mockExamItems, inArray(mockExamItems.mockExamId, exams));
+  await uow.delete(mockExams, eq(mockExams.teacherId, teacherId));
   await uow.delete(exerciseOptions, inArray(exerciseOptions.questionId, questions));
   await uow.delete(exerciseQuestions, inArray(exerciseQuestions.exerciseId, owned));
   await uow.delete(exerciseSubjects, inArray(exerciseSubjects.exerciseId, owned));

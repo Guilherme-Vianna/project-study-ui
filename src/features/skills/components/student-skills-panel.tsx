@@ -1,5 +1,9 @@
 "use client";
 
+import { ProgressBar } from "@/components/ui/progress-bar";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Radio from "@mui/material/Radio";
+import RadioGroup from "@mui/material/RadioGroup";
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -14,7 +18,7 @@ import {
   removeStudentSkillAction,
   type SkillHistoryItem,
 } from "@/features/skills/actions";
-import { levelProgress, SKILL_LIMITS } from "@/features/skills/model";
+import { SKILL_LIMITS } from "@/features/skills/model";
 
 export type AssessmentGroup = {
   id: string;
@@ -36,7 +40,7 @@ export function StudentSkillsPanel({ studentId, studentName, groups, assessments
   const withSkills = groups.filter((group) => group.skills.length > 0);
   if (withSkills.length === 0) {
     return (
-      <p className="rounded-2xl bg-canvas px-4 py-3 text-sm text-muted">
+      <p className="text-sm text-muted">
         Você ainda não tem habilidades para avaliar.{" "}
         <Link href={`${SKILLS_PATH}/novo`} className="font-medium text-primary underline-offset-4 hover:underline">
           Crie um grupo de habilidades
@@ -50,7 +54,7 @@ export function StudentSkillsPanel({ studentId, studentName, groups, assessments
       {withSkills.map((group) => (
         <div key={group.id} className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold text-ink">{group.name}</h3>
-          <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border">
+          <ul className="flex flex-col divide-y divide-border border-y border-border">
             {group.skills.map((skill) => (
               <SkillRow key={skill.id} studentId={studentId} studentName={studentName} skill={skill} levels={group.levels} assessment={assessments[skill.id]} />
             ))}
@@ -83,7 +87,6 @@ function SkillRow({ studentId, studentName, skill, levels, assessment }: SkillRo
 
   const levelIndex = assessment ? levels.findIndex((level) => level.id === assessment.levelId) : -1;
   const current = levelIndex >= 0 ? levels[levelIndex] : null;
-  const rate = levelIndex >= 0 ? levelProgress(levelIndex, levels.length) : null;
 
   function open() {
     setLevelId(assessment?.levelId ?? "");
@@ -125,30 +128,30 @@ function SkillRow({ studentId, studentName, skill, levels, assessment }: SkillRo
   }
 
   return (
-    <li className="flex flex-col gap-3 p-4">
+    <li className="flex flex-col gap-3 py-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <p className="font-medium text-ink">{skill.name}</p>
           {current ? (
             <p className="text-sm text-muted">
-              <span className="font-medium text-primary">{current.name}</span> · nível {levelIndex + 1} de {levels.length} · {assessment?.updatedLabel}
+              <span className="font-medium text-ink">{current.name}</span> · nível {levelIndex + 1} de {levels.length} · {assessment?.updatedLabel}
             </p>
           ) : (
             <p className="text-sm text-muted">Ainda não avaliada</p>
           )}
-          {rate !== null && (
-            <div aria-hidden="true" className="mt-2 h-1.5 max-w-xs rounded-full bg-canvas">
-              <div className="h-1.5 rounded-full bg-primary" style={{ width: `${rate}%` }} />
+          {current && (
+            <div className="mt-2 max-w-xs">
+              <ProgressBar label={`Nível em ${skill.name}`} value={levelIndex + 1} max={levels.length} />
             </div>
           )}
         </div>
         {!editing && (
           <div className="flex flex-wrap items-center gap-1">
-            <Button variant="link" className="px-2 text-sm" onClick={open}>
+            <Button variant="link" onClick={open}>
               {assessment ? "Atualizar" : "Avaliar"}
             </Button>
             {assessment && (
-              <Button variant="link" className="px-2 text-sm" aria-expanded={historyOpen} onClick={toggleHistory}>
+              <Button variant="link" aria-expanded={historyOpen} onClick={toggleHistory}>
                 Evolução
               </Button>
             )}
@@ -157,28 +160,17 @@ function SkillRow({ studentId, studentName, skill, levels, assessment }: SkillRo
       </div>
       {saved && !editing && <Alert tone="success">Avaliação salva. {studentName.split(" ")[0]} já vê o novo nível.</Alert>}
       {error && <Alert tone="error">{error}</Alert>}
-      {assessment?.notes && !editing && <p className="whitespace-pre-wrap rounded-xl bg-canvas p-3 text-sm text-ink">{assessment.notes}</p>}
+      {assessment?.notes && !editing && <p className="whitespace-pre-wrap rounded bg-canvas px-3 py-2 text-sm text-ink">{assessment.notes}</p>}
 
       {editing && (
-        <div className="flex flex-col gap-4 rounded-2xl bg-canvas p-4">
+        <div className="flex flex-col gap-4 pb-2">
           <fieldset>
             <legend className="text-sm font-medium text-ink">Nível de {skill.name}</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <RadioGroup row name={`${id}-level`} value={levelId} onChange={(event) => setLevelId(event.target.value)}>
               {levels.map((level, index) => (
-                <label
-                  key={level.id}
-                  className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm has-focus-visible:outline-2 has-focus-visible:outline-primary ${
-                    levelId === level.id ? "border-primary bg-primary-soft font-medium text-primary" : "border-border bg-surface text-ink hover:border-border-strong"
-                  }`}
-                >
-                  <input type="radio" name={`${id}-level`} value={level.id} checked={levelId === level.id} disabled={pending} onChange={() => setLevelId(level.id)} className="sr-only" />
-                  <span aria-hidden="true" className="text-xs text-muted">
-                    {index + 1}
-                  </span>
-                  {level.name}
-                </label>
+                <FormControlLabel key={level.id} value={level.id} disabled={pending} control={<Radio size="small" />} label={`${index + 1}. ${level.name}`} />
               ))}
-            </div>
+            </RadioGroup>
           </fieldset>
           <TextAreaField
             label="Observações"
@@ -211,7 +203,7 @@ function SkillRow({ studentId, studentName, skill, levels, assessment }: SkillRo
                   return result;
                 }}
                 trigger={(openDialog) => (
-                  <Button variant="link" className="text-danger sm:ml-auto" disabled={pending} onClick={openDialog}>
+                  <Button variant="dangerLink" className="sm:ml-auto" disabled={pending} onClick={openDialog}>
                     Remover avaliação
                   </Button>
                 )}
@@ -222,7 +214,7 @@ function SkillRow({ studentId, studentName, skill, levels, assessment }: SkillRo
       )}
 
       {historyOpen && (
-        <div className="rounded-2xl border border-border p-3">
+        <div className="pb-2">
           <p className="text-sm font-medium text-ink">Evolução de {skill.name}</p>
           {loadingHistory || !history ? (
             <p role="status" className="mt-2 inline-flex items-center gap-2 text-sm text-muted">
@@ -231,10 +223,9 @@ function SkillRow({ studentId, studentName, skill, levels, assessment }: SkillRo
           ) : history.length === 0 ? (
             <p className="mt-2 text-sm text-muted">Sem registros.</p>
           ) : (
-            <ol className="mt-3 flex flex-col gap-3 border-l-2 border-border pl-4">
+            <ol className="mt-2 flex flex-col gap-2 border-l-3 border-border pl-3">
               {history.map((entry) => (
-                <li key={entry.id} className="relative">
-                  <span aria-hidden="true" className={`absolute top-1.5 -left-[1.3rem] size-2.5 rounded-full ${entry.removed ? "bg-border-strong" : "bg-primary"}`} />
+                <li key={entry.id}>
                   <p className="text-sm text-ink">
                     {entry.removed ? "Avaliação removida" : <span className="font-medium">{entry.levelName}</span>}
                     <span className="text-muted"> · {entry.whenLabel}</span>

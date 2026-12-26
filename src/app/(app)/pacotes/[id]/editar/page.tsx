@@ -1,3 +1,4 @@
+import { toExerciseListOptions } from "@/features/exercises/mappers";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoadError } from "@/components/app/load-error";
@@ -10,7 +11,7 @@ import { listMyExercises } from "@/features/exercises/server/service";
 import { getPackage } from "@/features/packages/server/service";
 import { PACKAGES_PATH } from "@/lib/routes";
 import { requireTeacherAccount } from "@/features/account/server/guards";
-import { draftFromPackage, toPackageExerciseOptions } from "@/features/packages/mappers";
+import { draftFromPackage } from "@/features/packages/mappers";
 
 export const metadata: Metadata = {
   title: "Editar pacote",
@@ -42,7 +43,7 @@ async function EditPackage({ params }: Pick<PageProps<"/pacotes/[id]/editar">, "
       <PackageEditor
         packageId={item.id}
         initialDraft={draftFromPackage(item)}
-        exercises={toPackageExerciseOptions(exercises)}
+        exercises={toExerciseListOptions(exercises)}
         cancelHref={href}
       />
     </>

@@ -49,7 +49,7 @@ export async function deleteSubjectAction(subjectId: string): Promise<DeleteSubj
       if (error.status === 409) {
         return {
           ok: false,
-          error: "Este assunto está em um plano de estudo. Tire o assunto do plano antes de excluir.",
+          error: "Este assunto está em um plano de estudo ou em uma trilha. Tire o assunto de lá antes de excluir.",
         };
       }
       if (error.status === 404) return { ok: false, error: "Este assunto já foi excluído. Atualize a página." };

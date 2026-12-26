@@ -1,12 +1,30 @@
-import { AppHeader } from "@/components/app/app-header";
+import { Suspense } from "react";
+import { HeaderAccount, HeaderLogo, HeaderNav, HeaderTour } from "@/components/app/app-header";
+import { AppShell } from "@/components/app/app-shell";
 import { SessionRefresher } from "@/features/auth/components/session-refresher";
 
 export default function AuthenticatedLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex flex-1 flex-col">
+    <>
       <SessionRefresher />
-      <AppHeader />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">{children}</main>
-    </div>
+      <AppShell
+        logo={<HeaderLogo />}
+        nav={
+          <Suspense fallback={<div data-main-nav="" />}>
+            <HeaderNav />
+          </Suspense>
+        }
+        account={
+          <Suspense>
+            <HeaderAccount />
+          </Suspense>
+        }
+      >
+        {children}
+      </AppShell>
+      <Suspense>
+        <HeaderTour />
+      </Suspense>
+    </>
   );
 }

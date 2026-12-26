@@ -30,7 +30,7 @@ export function RoleSignup({ role, searchParams }: { role: Role; searchParams: S
         title={`Crie seu perfil ${copy.article}`}
         description="Leva menos de um minuto. Só nome e sobrenome são obrigatórios."
       />
-      <div className="rounded-3xl border border-border bg-surface p-6 sm:p-8">
+      <div className="rounded-card bg-surface shadow-card p-6 sm:p-8">
         <Suspense fallback={<PageLoading />}>
           <RoleSignupForm role={role} searchParams={searchParams} />
         </Suspense>

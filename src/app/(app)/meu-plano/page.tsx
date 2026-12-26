@@ -1,5 +1,6 @@
+import { Panel } from "@/components/ui/panel";
+import { ButtonLink } from "@/components/ui/button-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
@@ -25,9 +26,6 @@ export default function MyPlanPage({ searchParams }: PageProps<"/meu-plano">) {
     </Suspense>
   );
 }
-
-const linkButton =
-  "inline-flex h-10 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium text-ink hover:border-border-strong hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 async function MyPlan({ searchParams }: Pick<PageProps<"/meu-plano">, "searchParams">) {
   const [account, params] = await Promise.all([requireStudentAccount(), searchParams]);
@@ -58,42 +56,35 @@ async function MyPlan({ searchParams }: Pick<PageProps<"/meu-plano">, "searchPar
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Meu plano"
+        eyebrow={`Plano de ${teacher}, desde ${formatDate(plan.assignedAt)} · meta de ${formatHours(plan.requiredWeeklyHours)} por semana`}
         title={plan.title}
         description={plan.description ?? undefined}
         actions={
-          <Link
-            href={PRACTICE_PATH}
-            className="inline-flex h-12 items-center justify-center rounded-full bg-primary px-6 font-medium text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
+          <ButtonLink href={PRACTICE_PATH}>
             Praticar {plan.availableExercises} {plan.availableExercises === 1 ? "exercício" : "exercícios"}
-          </Link>
+          </ButtonLink>
         }
       />
-      <p className="-mt-6 text-sm text-muted">
-        Plano de {teacher}, desde {formatDate(plan.assignedAt)} · meta de {formatHours(plan.requiredWeeklyHours)} por semana
-      </p>
 
-      <section aria-labelledby="week-title" className="flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 id="week-title" className="text-lg font-semibold text-ink">
-            {isCurrentWeek ? "Esta semana" : "Semana"} · {weekLabel(progress.weekStart, progress.weekEnd)}
-          </h2>
+      <Panel
+        title={`${isCurrentWeek ? "Esta semana" : "Semana"} · ${weekLabel(progress.weekStart, progress.weekEnd)}`}
+        action={
           <nav aria-label="Trocar semana" className="flex gap-2">
-            <Link href={`${MY_PLAN_PATH}?semana=${previous}`} className={linkButton}>
-              ← Anterior
-            </Link>
+            <ButtonLink href={`${MY_PLAN_PATH}?semana=${previous}`} variant="secondary">
+              Semana anterior
+            </ButtonLink>
             {!isCurrentWeek && (
-              <Link href={next > today ? MY_PLAN_PATH : `${MY_PLAN_PATH}?semana=${next}`} className={linkButton}>
-                Próxima →
-              </Link>
+              <ButtonLink href={next > today ? MY_PLAN_PATH : `${MY_PLAN_PATH}?semana=${next}`} variant="secondary">
+                Próxima
+              </ButtonLink>
             )}
           </nav>
-        </div>
+        }
+      >
         <PlanProgress progress={progress} subjectsOpen />
-      </section>
+      </Panel>
 
-      <p className="text-sm text-muted">
+      <p className="max-w-3xl text-sm text-muted">
         Cada resposta que você envia soma o tempo estudado em todos os assuntos do plano ligados ao exercício. Exercícios de resposta aberta
         podem ser feitos quantas vezes você quiser; os de múltipla escolha, uma vez.
       </p>

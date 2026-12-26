@@ -1,5 +1,7 @@
 import {
   EXERCISES_PATH,
+  LEARNING_PATHS_PATH,
+  MOCK_EXAMS_PATH,
   MY_PLAN_PATH,
   MY_PACKAGES_PATH,
   MY_SKILLS_PATH,
@@ -20,6 +22,7 @@ export type TourStep = {
 };
 
 export const ACCOUNT_TOUR_TARGET = "account";
+export const NAV_MENU_TOUR_TARGET = "nav-menu";
 
 export function navTourTarget(href: string) {
   return `nav:${href}`;
@@ -53,6 +56,16 @@ export const TOUR_STEPS: Record<Role, TourStep[]> = {
       body: "As respostas abertas dos alunos chegam aqui. Aprove ou rejeite e deixe um comentário para cada uma.",
     },
     {
+      target: navTourTarget(LEARNING_PATHS_PATH),
+      title: "Trilhas",
+      body: "Monte uma sequência de etapas com teoria, exercícios e simulados. Por enquanto, só você vê suas trilhas.",
+    },
+    {
+      target: navTourTarget(MOCK_EXAMS_PATH),
+      title: "Simulados",
+      body: "Junte vários exercícios em um simulado, com nota mínima se quiser. Depois use o simulado nas suas trilhas.",
+    },
+    {
       target: navTourTarget(EXERCISES_PATH),
       title: "Exercícios",
       body: "Crie exercícios com uma ou várias questões, de múltipla escolha ou de resposta aberta, com imagens, assuntos e habilidades.",
@@ -63,14 +76,14 @@ export const TOUR_STEPS: Record<Role, TourStep[]> = {
       body: "Agrupe exercícios em pacotes, como “Nivelamento”. O aluno só vê um pacote depois que você liberar para ele.",
     },
     {
-      target: navTourTarget(SKILLS_PATH),
-      title: "Habilidades",
-      body: "Organize habilidades em grupos com níveis, como Inglês → Listening, e registre a evolução de cada aluno.",
-    },
-    {
       target: navTourTarget(SUBJECTS_PATH),
       title: "Assuntos",
       body: "Os temas que seus alunos estudam. Eles ligam planos e exercícios: o aluno pratica todo exercício dos assuntos do plano.",
+    },
+    {
+      target: navTourTarget(SKILLS_PATH),
+      title: "Habilidades",
+      body: "Organize habilidades em grupos com níveis, como Inglês → Listening, e registre a evolução de cada aluno.",
     },
     accountStep,
     {

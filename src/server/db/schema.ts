@@ -4,6 +4,7 @@ import { indexOn, instant, oneOf, references, rule, uniqueOn, versioned } from "
 
 const EXERCISE_TYPES = ["open_answer", "multiple_choice"] as const;
 const IMAGE_PLACEMENTS = ["statement", "attachment"] as const;
+const STEP_KINDS = ["theory", "exercises", "mock_exam"] as const;
 const REVIEW_STATUSES = ["pending", "approved", "rejected"] as const;
 
 const hours = (name: string) => numeric(name, { precision: 5, scale: 2, mode: "number" });
@@ -312,6 +313,104 @@ export const { table: exercisePackageReleases, history: exercisePackageReleasesH
   ],
 );
 
+export const { table: mockExams, history: mockExamsHistory } = versioned(
+  "mock_exams",
+  () => ({
+    teacherId: uuid("teacher_id").notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    description: text("description"),
+    minimumScore: smallint("minimum_score"),
+  }),
+  (t) => [
+    references("mock_exams", t.teacherId, () => teachers.id, "teachers"),
+    indexOn("mock_exams", t.teacherId),
+    rule("mock_exams", "minimum_score", sql`minimum_score BETWEEN 1 AND 100`),
+  ],
+);
+
+export const { table: mockExamItems, history: mockExamItemsHistory } = versioned(
+  "mock_exam_items",
+  () => ({
+    mockExamId: uuid("mock_exam_id").notNull(),
+    exerciseId: uuid("exercise_id").notNull(),
+    position: integer("position").notNull(),
+  }),
+  (t) => [
+    references("mock_exam_items", t.mockExamId, () => mockExams.id, "mock_exams"),
+    references("mock_exam_items", t.exerciseId, () => exercises.id, "exercises"),
+    uniqueOn("mock_exam_items", t.mockExamId, t.exerciseId),
+    indexOn("mock_exam_items", t.exerciseId),
+  ],
+);
+
+export const { table: learningPaths, history: learningPathsHistory } = versioned(
+  "learning_paths",
+  () => ({
+    teacherId: uuid("teacher_id").notNull(),
+    subjectId: uuid("subject_id").notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    description: text("description"),
+  }),
+  (t) => [
+    references("learning_paths", t.teacherId, () => teachers.id, "teachers"),
+    references("learning_paths", t.subjectId, () => subjects.id, "subjects"),
+    indexOn("learning_paths", t.teacherId),
+    indexOn("learning_paths", t.subjectId),
+  ],
+);
+
+export const { table: learningPathSteps, history: learningPathStepsHistory } = versioned(
+  "learning_path_steps",
+  () => ({
+    pathId: uuid("path_id").notNull(),
+    position: integer("position").notNull(),
+    kind: varchar("kind", { length: 20, enum: STEP_KINDS }).notNull(),
+    title: varchar("title", { length: 200 }),
+    content: text("content"),
+    mockExamId: uuid("mock_exam_id"),
+  }),
+  (t) => [
+    references("learning_path_steps", t.pathId, () => learningPaths.id, "learning_paths"),
+    references("learning_path_steps", t.mockExamId, () => mockExams.id, "mock_exams"),
+    indexOn("learning_path_steps", t.pathId),
+    indexOn("learning_path_steps", t.mockExamId),
+    oneOf("learning_path_steps", t.kind, [...STEP_KINDS]),
+    rule("learning_path_steps", "title", sql`(kind = 'mock_exam') = (title IS NULL)`),
+    rule("learning_path_steps", "content", sql`kind = 'theory' OR content IS NULL`),
+    rule("learning_path_steps", "mock_exam", sql`(kind = 'mock_exam') = (mock_exam_id IS NOT NULL)`),
+  ],
+);
+
+export const { table: learningPathStepLinks, history: learningPathStepLinksHistory } = versioned(
+  "learning_path_step_links",
+  () => ({
+    stepId: uuid("step_id").notNull(),
+    position: integer("position").notNull(),
+    title: varchar("title", { length: 200 }),
+    url: varchar("url", { length: 2048 }).notNull(),
+  }),
+  (t) => [
+    references("learning_path_step_links", t.stepId, () => learningPathSteps.id, "learning_path_steps"),
+    indexOn("learning_path_step_links", t.stepId),
+    rule("learning_path_step_links", "url", sql`url ~* '^https?://'`),
+  ],
+);
+
+export const { table: learningPathStepExercises, history: learningPathStepExercisesHistory } = versioned(
+  "learning_path_step_exercises",
+  () => ({
+    stepId: uuid("step_id").notNull(),
+    exerciseId: uuid("exercise_id").notNull(),
+    position: integer("position").notNull(),
+  }),
+  (t) => [
+    references("learning_path_step_exercises", t.stepId, () => learningPathSteps.id, "learning_path_steps"),
+    references("learning_path_step_exercises", t.exerciseId, () => exercises.id, "exercises"),
+    uniqueOn("learning_path_step_exercises", t.stepId, t.exerciseId),
+    indexOn("learning_path_step_exercises", t.exerciseId),
+  ],
+);
+
 export const { table: exerciseAttempts, history: exerciseAttemptsHistory } = versioned(
   "exercise_attempts",
   () => ({
@@ -448,4 +547,35 @@ export const exerciseAttemptRelations = relations(exerciseAttempts, ({ many }) =
 
 export const exerciseAttemptAnswerRelations = relations(exerciseAttemptAnswers, ({ one }) => ({
   attempt: one(exerciseAttempts, { fields: [exerciseAttemptAnswers.attemptId], references: [exerciseAttempts.id] }),
+}));
+
+export const mockExamRelations = relations(mockExams, ({ many }) => ({
+  items: many(mockExamItems),
+  steps: many(learningPathSteps),
+}));
+
+export const mockExamItemRelations = relations(mockExamItems, ({ one }) => ({
+  mockExam: one(mockExams, { fields: [mockExamItems.mockExamId], references: [mockExams.id] }),
+  exercise: one(exercises, { fields: [mockExamItems.exerciseId], references: [exercises.id] }),
+}));
+
+export const learningPathRelations = relations(learningPaths, ({ one, many }) => ({
+  subject: one(subjects, { fields: [learningPaths.subjectId], references: [subjects.id] }),
+  steps: many(learningPathSteps),
+}));
+
+export const learningPathStepRelations = relations(learningPathSteps, ({ one, many }) => ({
+  path: one(learningPaths, { fields: [learningPathSteps.pathId], references: [learningPaths.id] }),
+  mockExam: one(mockExams, { fields: [learningPathSteps.mockExamId], references: [mockExams.id] }),
+  links: many(learningPathStepLinks),
+  exercises: many(learningPathStepExercises),
+}));
+
+export const learningPathStepLinkRelations = relations(learningPathStepLinks, ({ one }) => ({
+  step: one(learningPathSteps, { fields: [learningPathStepLinks.stepId], references: [learningPathSteps.id] }),
+}));
+
+export const learningPathStepExerciseRelations = relations(learningPathStepExercises, ({ one }) => ({
+  step: one(learningPathSteps, { fields: [learningPathStepExercises.stepId], references: [learningPathSteps.id] }),
+  exercise: one(exercises, { fields: [learningPathStepExercises.exerciseId], references: [exercises.id] }),
 }));

@@ -1,6 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { OrderControls } from "@/components/ui/order-controls";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Radio from "@mui/material/Radio";
+import RadioGroup from "@mui/material/RadioGroup";
 import { Button } from "@/components/ui/button";
 import { PlusIcon } from "@/components/ui/icons";
 import { TextAreaField } from "@/components/ui/text-area-field";
@@ -90,48 +94,46 @@ export function QuestionEditor({
   }
 
   return (
-    <fieldset className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 sm:p-6">
+    <fieldset className="flex flex-col gap-4 rounded-card bg-surface shadow-card p-5 sm:p-6">
       <legend className="sr-only">{label}</legend>
       <div className="flex flex-wrap items-center gap-2">
-        <p aria-hidden="true" className="text-lg font-semibold text-ink">
+        <p aria-hidden="true" className="font-display text-lg font-semibold tracking-tight text-ink">
           {label}
         </p>
         {total > 1 && (
-          <div className="ml-auto flex items-center">
-            <IconButton label={`Mover ${label.toLowerCase()} para cima`} disabled={pending || number === 1} onClick={() => onMove(-1)}>
-              <path d="M6 15l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-            </IconButton>
-            <IconButton label={`Mover ${label.toLowerCase()} para baixo`} disabled={pending || number === total} onClick={() => onMove(1)}>
-              <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-            </IconButton>
-            <IconButton label={`Remover ${label.toLowerCase()}`} danger disabled={pending} onClick={onRemove}>
-              <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-            </IconButton>
-          </div>
+          <OrderControls
+            name={label.toLowerCase()}
+            index={number - 1}
+            total={total}
+            disabled={pending}
+            className="ml-auto"
+            onMove={onMove}
+            onRemove={onRemove}
+          />
         )}
       </div>
 
-      <div role="radiogroup" aria-label={`Tipo da ${label.toLowerCase()}`} className="grid gap-3 sm:grid-cols-2">
-        {typeChoices.map((choice) => {
-          const active = question.type === choice.value;
-          return (
-            <button
-              key={choice.value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              disabled={pending}
-              onClick={() => setType(choice.value)}
-              className={`flex cursor-pointer flex-col items-start rounded-2xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                active ? "border-primary bg-primary-soft" : "border-border bg-surface hover:border-border-strong"
-              }`}
-            >
-              <span className={`text-sm font-semibold ${active ? "text-primary" : "text-ink"}`}>{EXERCISE_TYPE_LABELS[choice.value]}</span>
-              <span className="mt-0.5 text-xs text-muted">{choice.description}</span>
-            </button>
-          );
-        })}
-      </div>
+      <RadioGroup
+        aria-label={`Tipo da ${label.toLowerCase()}`}
+        value={question.type}
+        onChange={(event) => setType(event.target.value as ExerciseType)}
+        className="gap-x-6 sm:flex-row"
+      >
+        {typeChoices.map((choice) => (
+          <FormControlLabel
+            key={choice.value}
+            value={choice.value}
+            disabled={pending}
+            control={<Radio size="small" />}
+            label={
+              <>
+                <span className="block text-ink">{EXERCISE_TYPE_LABELS[choice.value]}</span>
+                <span className="block text-sm text-muted">{choice.description}</span>
+              </>
+            }
+          />
+        ))}
+      </RadioGroup>
 
       <TextAreaField
         label="Pergunta"
@@ -155,104 +157,63 @@ export function QuestionEditor({
             <p className="text-sm font-medium text-ink">Alternativas</p>
             <p className="text-sm text-muted">Marque uma ou mais corretas. O aluno só vê a resposta certa depois de responder.</p>
           </div>
-          <ol className="flex flex-col gap-3">
+          <ol className="flex flex-col divide-y divide-border border-y border-border">
             {question.options.map((option, index) => {
               const letter = optionLetter(index);
-              const error = errors?.optionText?.[option.key];
               return (
-                <li
-                  key={option.key}
-                  className={`rounded-2xl border p-3 transition-colors ${option.isCorrect ? "border-success bg-success-soft/50" : "border-border"}`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span
-                      aria-hidden="true"
-                      className={`mt-1 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                        option.isCorrect ? "bg-success text-white" : "bg-canvas text-ink"
-                      }`}
-                    >
-                      {letter}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <textarea
-                        aria-label={`${label}, alternativa ${letter}`}
-                        aria-invalid={error ? true : undefined}
-                        value={option.text}
-                        rows={2}
-                        maxLength={LIMITS.text}
-                        disabled={pending}
-                        placeholder={`Texto da alternativa ${letter}`}
-                        onChange={(event) => updateOption(option.key, { text: event.target.value })}
-                        className={`w-full resize-y rounded-xl border bg-surface px-3 py-2 text-base text-ink placeholder:text-muted focus:outline-2 ${
-                          error ? "border-danger focus:outline-danger" : "border-border-strong focus:border-primary focus:outline-primary"
-                        }`}
-                      />
-                      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
-                      <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          aria-pressed={option.isCorrect}
+                <li key={option.key} className="flex flex-col gap-1 py-4">
+                  <TextAreaField
+                    label={`Alternativa ${letter}`}
+                    aria-label={`${label}, alternativa ${letter}`}
+                    value={option.text}
+                    rows={1}
+                    maxLength={LIMITS.text}
+                    error={errors?.optionText?.[option.key]}
+                    disabled={pending}
+                    onChange={(event) => updateOption(option.key, { text: event.target.value })}
+                  />
+                  <div className="flex flex-wrap items-center gap-x-3">
+                    <FormControlLabel
+                      disabled={pending}
+                      control={
+                        <Checkbox size="small" color="success" checked={option.isCorrect} onChange={() => updateOption(option.key, { isCorrect: !option.isCorrect })} />
+                      }
+                      label="Resposta correta"
+                    />
+                    {option.image ? (
+                      <span className="inline-flex items-center gap-2">
+                        <ImageThumb url={option.image.url} alt={`Imagem da alternativa ${letter}`} className="size-12" />
+                        <Button
+                          variant="dangerLink"
                           disabled={pending}
-                          onClick={() => updateOption(option.key, { isCorrect: !option.isCorrect })}
-                          className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                            option.isCorrect
-                              ? "border-success bg-success text-white"
-                              : "border-border bg-surface text-ink hover:border-success hover:text-success-strong"
-                          }`}
+                          onClick={() => {
+                            if (option.image) onReleaseImage(option.image.imageId);
+                            updateOption(option.key, { image: null });
+                          }}
                         >
-                          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                            <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                          {option.isCorrect ? "Correta" : "Marcar como correta"}
-                        </button>
-                        {option.image ? (
-                          <span className="inline-flex items-center gap-2">
-                            <ImageThumb url={option.image.url} alt={`Imagem da alternativa ${letter}`} className="size-12" />
-                            <button
-                              type="button"
-                              disabled={pending}
-                              onClick={() => {
-                                if (option.image) onReleaseImage(option.image.imageId);
-                                updateOption(option.key, { image: null });
-                              }}
-                              className="cursor-pointer rounded-sm text-xs font-medium text-danger hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-                            >
-                              Remover imagem
-                            </button>
-                          </span>
-                        ) : (
-                          IMAGE_UPLOADS_ENABLED && (
-                          <ImageUploadButton
-                            compact
-                            label="Imagem"
-                            disabled={pending}
-                            onUploaded={(image) => updateOption(option.key, { image: onUploaded(image) })}
-                            onError={onUploadError}
-                          />
-                          )
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 flex-col">
-                      <IconButton label={`Mover ${letter} para cima`} disabled={pending || index === 0} onClick={() => moveOption(index, -1)}>
-                        <path d="M6 15l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-                      </IconButton>
-                      <IconButton
-                        label={`Mover ${letter} para baixo`}
-                        disabled={pending || index === question.options.length - 1}
-                        onClick={() => moveOption(index, 1)}
-                      >
-                        <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                      </IconButton>
-                      <IconButton
-                        label={`Remover alternativa ${letter}`}
-                        danger
-                        disabled={pending || question.options.length <= LIMITS.options.min}
-                        onClick={() => removeOption(option)}
-                      >
-                        <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-                      </IconButton>
-                    </div>
+                          Remover imagem
+                        </Button>
+                      </span>
+                    ) : (
+                      IMAGE_UPLOADS_ENABLED && (
+                        <ImageUploadButton
+                          label="Imagem"
+                          disabled={pending}
+                          onUploaded={(image) => updateOption(option.key, { image: onUploaded(image) })}
+                          onError={onUploadError}
+                        />
+                      )
+                    )}
+                    <OrderControls
+                      name={`alternativa ${letter}`}
+                      index={index}
+                      total={question.options.length}
+                      disabled={pending}
+                      removeDisabled={question.options.length <= LIMITS.options.min}
+                      className="ml-auto"
+                      onMove={(delta) => moveOption(index, delta)}
+                      onRemove={() => removeOption(option)}
+                    />
                   </div>
                 </li>
               );
@@ -295,36 +256,5 @@ export function QuestionEditor({
         />
       )}
     </fieldset>
-  );
-}
-
-function IconButton({
-  label,
-  disabled,
-  danger = false,
-  onClick,
-  children,
-}: {
-  label: string;
-  disabled: boolean;
-  danger?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className={`inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-muted focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-30 ${
-        danger ? "hover:bg-danger-soft hover:text-danger" : "hover:bg-canvas hover:text-ink"
-      }`}
-    >
-      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden="true">
-        {children}
-      </svg>
-    </button>
   );
 }

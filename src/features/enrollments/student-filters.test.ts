@@ -5,7 +5,7 @@ const student = (id: string, name: string, phone: string | null, complete = true
   id,
   name,
   phone,
-  phoneHref: null,
+  plan: null,
   complete,
 });
 

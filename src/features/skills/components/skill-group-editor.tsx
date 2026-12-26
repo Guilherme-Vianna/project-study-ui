@@ -1,12 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { OrderControls } from "@/components/ui/order-controls";
+import { FormSection } from "@/components/ui/form-section";
+import { EditorFooter } from "@/components/app/editor-footer";
+import { useUnsavedWarning } from "@/components/app/use-unsaved-warning";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PlusIcon } from "@/components/ui/icons";
 import { TextAreaField } from "@/components/ui/text-area-field";
 import { TextField } from "@/components/ui/text-field";
@@ -35,14 +37,7 @@ export function SkillGroupEditor({ groupId, initialDraft, existingNames }: Skill
   const [dirty, setDirty] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (!dirty || pending) return;
-    function warn(event: BeforeUnloadEvent) {
-      event.preventDefault();
-    }
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, pending]);
+  useUnsavedWarning(dirty && !pending);
 
   function change(update: (current: SkillGroupDraft) => SkillGroupDraft) {
     setDraft(update);
@@ -116,14 +111,14 @@ export function SkillGroupEditor({ groupId, initialDraft, existingNames }: Skill
   }
 
   return (
-    <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-6 pb-28">
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex max-w-3xl flex-col gap-6">
       {formError && (
         <div data-form-error="true" tabIndex={-1} className="outline-none">
           <Alert tone="error">{formError}</Alert>
         </div>
       )}
 
-      <Section title="Grupo">
+      <FormSection title="Grupo">
         <TextField
           label="Nome do grupo"
           name="name"
@@ -148,9 +143,9 @@ export function SkillGroupEditor({ groupId, initialDraft, existingNames }: Skill
           disabled={pending}
           onChange={(event) => change((current) => ({ ...current, description: event.target.value }))}
         />
-      </Section>
+      </FormSection>
 
-      <Section title="Níveis" description="Do mais básico ao mais avançado. Valem para todas as habilidades do grupo.">
+      <FormSection title="Níveis" description="Do mais básico ao mais avançado. Valem para todas as habilidades do grupo.">
         <ItemList
           list="levels"
           items={draft.levels}
@@ -173,11 +168,11 @@ export function SkillGroupEditor({ groupId, initialDraft, existingNames }: Skill
             Adicionar nível
           </Button>
         </div>
-      </Section>
+      </FormSection>
 
-      <Section title="Habilidades" description="O que você avalia em cada aluno, como Grammar, Speaking e Listening.">
+      <FormSection title="Habilidades" description="O que você avalia em cada aluno, como Grammar, Speaking e Listening.">
         {draft.skills.length === 0 ? (
-          <p className="rounded-2xl bg-canvas px-4 py-3 text-sm text-muted">Nenhuma habilidade ainda.</p>
+          <p className="text-sm text-muted">Nenhuma habilidade ainda.</p>
         ) : (
           <ItemList list="skills" items={draft.skills} errors={errors.items} pending={pending} noun="habilidade" onRename={updateItem} onMove={moveItem} onRemove={removeItem} />
         )}
@@ -194,40 +189,19 @@ export function SkillGroupEditor({ groupId, initialDraft, existingNames }: Skill
         {groupId && (
           <p className="text-sm text-muted">Níveis e habilidades já usados em avaliações ou exercícios não podem ser removidos, só renomeados.</p>
         )}
-      </Section>
+      </FormSection>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-end gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          {dirty ? (
-            <ConfirmDialog
-              title="Descartar alterações?"
-              description="O que você mudou neste grupo será perdido."
-              confirmLabel="Descartar"
-              pendingLabel="Saindo…"
-              onConfirm={async () => {
-                setDirty(false);
-                router.push(SKILLS_PATH);
-                return { ok: true };
-              }}
-              trigger={(open) => (
-                <Button variant="secondary" disabled={pending} onClick={open}>
-                  Cancelar
-                </Button>
-              )}
-            />
-          ) : (
-            <Link
-              href={SKILLS_PATH}
-              className="inline-flex h-12 items-center rounded-full px-6 font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              Cancelar
-            </Link>
-          )}
-          <Button type="submit" block={false} loading={pending} loadingLabel="Salvando…">
-            {groupId ? "Salvar alterações" : "Criar grupo"}
-          </Button>
-        </div>
-      </div>
+      <EditorFooter
+        dirty={dirty}
+        pending={pending}
+        submitLabel={groupId ? "Salvar alterações" : "Criar grupo"}
+        discardDescription="O que você mudou neste grupo será perdido."
+        cancelHref={SKILLS_PATH}
+        onLeave={() => {
+          setDirty(false);
+          router.push(SKILLS_PATH);
+        }}
+      />
     </form>
   );
 }
@@ -248,84 +222,36 @@ type ItemListProps = {
 function ItemList({ list, items, errors, numbered = false, pending, noun, minItems = 0, onRename, onMove, onRemove }: ItemListProps) {
   const Tag = numbered ? "ol" : "ul";
   return (
-    <Tag className="flex flex-col gap-2">
+    <Tag className="flex flex-col gap-4">
       {items.map((item, index) => {
         const error = errors?.[item.key];
         const label = item.name.trim() || `${noun} ${index + 1}`;
         return (
           <li key={item.key} className="flex items-start gap-2">
-            {numbered && (
-              <span aria-hidden="true" className="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
-                {index + 1}
-              </span>
-            )}
-            <div className="min-w-0 flex-1">
-              <label htmlFor={`item-${item.key}`} className="sr-only">
-                {noun === "nível" ? "Nome do nível" : "Nome da habilidade"} {index + 1}
-              </label>
-              <input
-                id={`item-${item.key}`}
-                value={item.name}
-                maxLength={SKILL_LIMITS.name + 20}
-                placeholder={numbered ? "Ex.: Intermediário" : "Ex.: Listening"}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? `item-${item.key}-error` : undefined}
-                disabled={pending}
-                onChange={(event) => onRename(list, item.key, event.target.value)}
-                className={`h-11 w-full rounded-full border bg-surface px-4 text-base text-ink placeholder:text-muted focus:outline-2 ${
-                  error ? "border-danger focus:outline-danger" : "border-border-strong focus:border-primary focus:outline-primary"
-                }`}
-              />
-              {error && (
-                <p id={`item-${item.key}-error`} className="mt-1 px-1 text-xs text-danger">
-                  {error}
-                </p>
-              )}
-            </div>
-            <ItemButton label={`Mover ${label} para cima`} disabled={pending || index === 0} onClick={() => onMove(list, item.key, -1)}>
-              <path d="M6 15l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
-            </ItemButton>
-            <ItemButton label={`Mover ${label} para baixo`} disabled={pending || index === items.length - 1} onClick={() => onMove(list, item.key, 1)}>
-              <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-            </ItemButton>
-            <ItemButton label={`Remover ${label}`} danger disabled={pending || items.length <= minItems} onClick={() => onRemove(list, item.key)}>
-              <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-            </ItemButton>
+            <TextField
+              id={`item-${item.key}`}
+              label={`${noun === "nível" ? "Nome do nível" : "Nome da habilidade"} ${index + 1}`}
+              value={item.name}
+              maxLength={SKILL_LIMITS.name + 20}
+              placeholder={numbered ? "Ex.: Intermediário" : "Ex.: Listening"}
+              error={error}
+              disabled={pending}
+              className="min-w-0 flex-1"
+              onChange={(event) => onRename(list, item.key, event.target.value)}
+            />
+            <OrderControls
+              className="mt-6.5"
+              name={label}
+              index={index}
+              total={items.length}
+              disabled={pending}
+              removeDisabled={items.length <= minItems}
+              onMove={(delta) => onMove(list, item.key, delta)}
+              onRemove={() => onRemove(list, item.key)}
+            />
           </li>
         );
       })}
     </Tag>
-  );
-}
-
-function ItemButton({ label, disabled, danger = false, onClick, children }: { label: string; disabled: boolean; danger?: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className={`mt-0.5 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-30 ${
-        danger ? "hover:bg-danger-soft hover:text-danger" : "hover:bg-canvas hover:text-ink"
-      }`}
-    >
-      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.25" aria-hidden="true">
-        {children}
-      </svg>
-    </button>
-  );
-}
-
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return (
-    <fieldset className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 sm:p-6">
-      <legend className="sr-only">{title}</legend>
-      <div aria-hidden="true">
-        <p className="text-lg font-semibold text-ink">{title}</p>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
-      </div>
-      {children}
-    </fieldset>
   );
 }

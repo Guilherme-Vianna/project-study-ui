@@ -4,7 +4,7 @@ export type StudentItem = {
   id: string;
   name: string;
   phone: string | null;
-  phoneHref: string | null;
+  plan: string | null;
   complete: boolean;
 };
 

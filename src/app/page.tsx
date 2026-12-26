@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
 import { LoginForm } from "@/features/auth/components/login-form";
-import { StudyPreview } from "@/features/auth/components/study-preview";
 import { Logo } from "@/components/brand/logo";
 
 export const metadata: Metadata = {
@@ -9,28 +10,15 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 sm:px-8 lg:py-8">
-      <header>
+    <main className="grid flex-1 place-items-center bg-[radial-gradient(ellipse_at_top,var(--color-primary-soft),transparent_65%)] px-4 py-10">
+      <Paper variant="outlined" className="w-full max-w-md p-6 sm:p-8">
         <Logo />
-      </header>
-
-      <main className="grid flex-1 items-start gap-12 py-10 lg:items-center lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-16 xl:gap-24">
-        <section aria-labelledby="login-title" className="w-full max-w-md">
-          <h1 id="login-title" className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-            Bem-vindo ao Project Study
-          </h1>
-          <p className="mt-2 text-2xl font-medium tracking-tight text-muted sm:text-3xl">
-            Seu plano de estudos, sempre em dia
-          </p>
-          <div className="mt-10">
-            <LoginForm />
-          </div>
-        </section>
-
-        <div className="hidden h-full py-4 lg:block">
-          <StudyPreview />
-        </div>
-      </main>
-    </div>
+        <Typography variant="h1" className="mt-7">
+          Que bom ver você
+        </Typography>
+        <p className="mt-1.5 mb-6 text-muted">Entre para abrir seus planos, exercícios e correções.</p>
+        <LoginForm />
+      </Paper>
+    </main>
   );
 }

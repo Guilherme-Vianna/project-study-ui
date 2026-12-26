@@ -7,7 +7,7 @@ import { PackageEditor } from "@/features/packages/components/package-editor";
 import { listMyExercises } from "@/features/exercises/server/service";
 import { PACKAGES_PATH } from "@/lib/routes";
 import { requireTeacherAccount } from "@/features/account/server/guards";
-import { toPackageExerciseOptions } from "@/features/packages/mappers";
+import { toExerciseListOptions } from "@/features/exercises/mappers";
 import { emptyPackageDraft } from "@/features/packages/model";
 
 export const metadata: Metadata = {
@@ -42,7 +42,7 @@ async function NewPackageForm() {
     <PackageEditor
       packageId={null}
       initialDraft={emptyPackageDraft()}
-      exercises={toPackageExerciseOptions(exercises)}
+      exercises={toExerciseListOptions(exercises)}
       cancelHref={PACKAGES_PATH}
     />
   );

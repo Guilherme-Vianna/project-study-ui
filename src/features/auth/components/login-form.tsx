@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from "@/components/ui/icon-button";
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -14,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { EyeIcon, EyeOffIcon } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/spinner";
 import { TextField } from "@/components/ui/text-field";
 import { HOME_PATH, NEXT_PARAM } from "@/lib/routes";
@@ -204,7 +206,7 @@ export function LoginForm() {
     <div className="flex flex-col gap-6">
       <Button
         variant="secondary"
-        className="w-full sm:w-auto sm:self-start"
+        block
         icon={<GoogleIcon />}
         loading={status === "google"}
         loadingLabel="Aguardando o Google…"
@@ -273,15 +275,12 @@ export function LoginForm() {
             )
           }
           trailing={
-            <button
-              type="button"
-              aria-pressed={showPassword}
-              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+            <IconButton
+              label={showPassword ? "Ocultar senha" : "Mostrar senha"}
               onClick={() => setShowPassword((current) => !current)}
-              className="flex size-10 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-primary"
             >
-              <EyeIcon open={showPassword} />
-            </button>
+              {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+            </IconButton>
           }
         />
 
@@ -297,15 +296,5 @@ export function LoginForm() {
         </Button>
       </p>
     </div>
-  );
-}
-
-function EyeIcon({ open }: { open: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" strokeLinejoin="round" />
-      <circle cx="12" cy="12" r="3" />
-      {open && <path d="M3 3l18 18" strokeLinecap="round" />}
-    </svg>
   );
 }

@@ -20,6 +20,8 @@ export type ErrorCode =
   | "unknown_skills"
   | "unknown_images"
   | "unknown_exercises"
+  | "unknown_steps"
+  | "unknown_mock_exams"
   | "hours_required"
   | "exercise_changed";
 

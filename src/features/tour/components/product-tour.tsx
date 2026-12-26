@@ -1,18 +1,20 @@
 "use client";
 
+import Paper from "@mui/material/Paper";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { HOME_PATH } from "@/lib/routes";
 import type { Role } from "@/features/account/roles";
-import { hasSeenTour, markTourSeen, START_TOUR_EVENT, TOUR_STEPS } from "@/features/tour/steps";
+import { hasSeenTour, markTourSeen, NAV_MENU_TOUR_TARGET, START_TOUR_EVENT, TOUR_STEPS } from "@/features/tour/steps";
 
 const AUTO_START_DELAY_MS = 400;
 const SPOTLIGHT_PADDING = 6;
 const GAP = 12;
 const GUTTER = 16;
 const CARD_WIDTH = 360;
+const CARD_HEIGHT = 280;
 
 type Rect = { top: number; left: number; width: number; height: number };
 
@@ -74,12 +76,20 @@ function TourStepCard({ steps, index, onChange, onFinish }: TourStepCardProps) {
   }, []);
 
   useLayoutEffect(() => {
-    const target = current.target ? document.querySelector<HTMLElement>(`[data-tour="${current.target}"]`) : null;
+    // The same item exists in the sidebar and in the bottom bar; only one of them is on screen.
+    const find = (name: string) => {
+      const found = [...document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`)];
+      return found.find((element) => element.getBoundingClientRect().width > 0) ?? found[0];
+    };
+    const target = current.target ? find(current.target) : null;
     target?.scrollIntoView({ block: "nearest", inline: "center" });
 
+    // On small screens "Mais" stands in for the items inside it.
+    const menuButton = target && find(NAV_MENU_TOUR_TARGET);
+
     function measure() {
-      const box = target?.getBoundingClientRect();
-      setRect(box && box.width > 0 ? { top: box.top, left: box.left, width: box.width, height: box.height } : null);
+      const box = [target, menuButton].map((element) => element?.getBoundingClientRect()).find((candidate) => candidate && candidate.width > 0);
+      setRect(box ? { top: box.top, left: box.left, width: box.width, height: box.height } : null);
     }
 
     measure();
@@ -117,19 +127,14 @@ function TourStepCard({ steps, index, onChange, onFinish }: TourStepCardProps) {
     }
   }
 
-  const cardStyle = rect
-    ? {
-        top: rect.top + rect.height + SPOTLIGHT_PADDING + GAP,
-        left: `clamp(${GUTTER}px, ${rect.left + rect.width / 2}px - min(${CARD_WIDTH}px, 100vw - ${GUTTER * 2}px) / 2, 100vw - ${GUTTER}px - min(${CARD_WIDTH}px, 100vw - ${GUTTER * 2}px))`,
-      }
-    : undefined;
+  const cardStyle = rect ? cardPosition(rect) : undefined;
 
   return (
-    <div className="fixed inset-0 z-50" onKeyDown={handleKeyDown}>
+    <div className="fixed inset-0 z-1400" onKeyDown={handleKeyDown}>
       {rect ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed rounded-2xl shadow-[0_0_0_9999px_rgb(15_23_42/0.55)] ring-2 ring-primary motion-safe:transition-all motion-safe:duration-300"
+          className="pointer-events-none fixed rounded shadow-[0_0_0_9999px_rgb(12_20_34/0.6)] ring-2 ring-primary motion-safe:transition-all motion-safe:duration-300"
           style={{
             top: rect.top - SPOTLIGHT_PADDING,
             left: rect.left - SPOTLIGHT_PADDING,
@@ -138,48 +143,37 @@ function TourStepCard({ steps, index, onChange, onFinish }: TourStepCardProps) {
           }}
         />
       ) : (
-        <div aria-hidden="true" className="fixed inset-0 bg-ink/55" />
+        <div aria-hidden="true" className="fixed inset-0 bg-[rgb(12_20_34/0.6)]" />
       )}
-      <div
+      <Paper
+        elevation={8}
         ref={cardRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
         style={cardStyle}
-        className={`fixed flex w-[min(22.5rem,calc(100vw-2rem))] flex-col gap-4 rounded-3xl border border-border bg-surface p-6 text-ink shadow-2xl ${
+        className={`fixed flex w-[min(22.5rem,calc(100vw-2rem))] flex-col gap-4 p-5 ${
           rect ? "" : "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
         }`}
       >
         <div className="flex items-center justify-between gap-4">
-          <p className="text-sm font-medium text-primary">
+          <p className="text-sm text-muted">
             {index + 1} de {steps.length}
           </p>
           {!isLast && (
-            <button
-              type="button"
-              onClick={onFinish}
-              className="cursor-pointer rounded-sm text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
+            <Button variant="link" onClick={onFinish}>
               Pular tour
-            </button>
+            </Button>
           )}
         </div>
         <div>
-          <h2 id={titleId} className="text-lg font-semibold tracking-tight">
+          <h2 id={titleId} className="font-display text-lg font-semibold">
             {current.title}
           </h2>
           <p id={bodyId} className="mt-2 text-muted">
             {current.body}
           </p>
-        </div>
-        <div aria-hidden="true" className="flex gap-1.5">
-          {steps.map((item, position) => (
-            <span
-              key={item.title}
-              className={`h-1.5 rounded-full motion-safe:transition-all ${position === index ? "w-6 bg-primary" : "w-1.5 bg-border"}`}
-            />
-          ))}
         </div>
         <div className="flex items-center justify-end gap-3">
           {!isFirst && (
@@ -191,7 +185,22 @@ function TourStepCard({ steps, index, onChange, onFinish }: TourStepCardProps) {
             {isLast ? "Concluir" : isFirst ? "Vamos lá" : "Próximo"}
           </Button>
         </div>
-      </div>
+      </Paper>
     </div>
   );
+}
+
+function cardPosition(rect: Rect) {
+  const besideLeft = rect.left + rect.width + SPOTLIGHT_PADDING + GAP;
+  if (rect.width < window.innerWidth / 3 && besideLeft + CARD_WIDTH + GUTTER <= window.innerWidth) {
+    return { top: Math.max(GUTTER, Math.min(rect.top, window.innerHeight - CARD_HEIGHT - GUTTER)), left: besideLeft };
+  }
+  const width = Math.min(CARD_WIDTH, window.innerWidth - GUTTER * 2);
+  const below = rect.top + rect.height + SPOTLIGHT_PADDING + GAP;
+  const vertical = below + CARD_HEIGHT > window.innerHeight ? { bottom: window.innerHeight - rect.top + SPOTLIGHT_PADDING + GAP } : { top: below };
+  const left = rect.left + rect.width / 2 - width / 2;
+  return {
+    ...vertical,
+    left: Math.max(GUTTER, Math.min(left, window.innerWidth - GUTTER - width)),
+  };
 }

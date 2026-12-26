@@ -1,16 +1,16 @@
 "use client";
 
-import Link from "next/link";
-import { useId, useState, useTransition } from "react";
+import { CheckRow } from "@/components/ui/check-row";
+import { SearchField } from "@/components/ui/search-field";
+import { ButtonLink } from "@/components/ui/button-link";
+import { useState, useTransition } from "react";
 import { normalize } from "@/lib/text";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { SearchIcon } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/modal";
 import { STUDENTS_PATH } from "@/lib/routes";
 import { releasePackageAction, revokePackageAction } from "@/features/packages/actions";
-import { initialsOf } from "@/lib/people";
 
 export type ReleaseStudent = { id: string; name: string; releasedLabel: string | null };
 
@@ -30,12 +30,12 @@ export function PackageReleasePanel({ packageId, packageTitle, students }: Packa
       {notice && <Alert tone="success">{notice}</Alert>}
 
       {students.length === 0 ? (
-        <Link
+        <ButtonLink
           href={STUDENTS_PATH}
-          className="inline-flex h-11 items-center justify-center self-start rounded-full border border-border bg-surface px-5 text-sm font-medium text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          variant="secondary" className="self-start"
         >
           Convidar alunos
-        </Link>
+        </ButtonLink>
       ) : (
         <Button
           block={false}
@@ -57,12 +57,9 @@ export function PackageReleasePanel({ packageId, packageTitle, students }: Packa
           <ul className="flex flex-col divide-y divide-border">
             {released.map((student) => (
               <li key={student.id} className="flex items-center gap-3 py-2.5">
-                <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
-                  {initialsOf(student.name)}
-                </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-ink">{student.name}</p>
-                  <p className="text-xs text-muted">Liberado em {student.releasedLabel}</p>
+                  <p className="text-sm text-muted">Liberado em {student.releasedLabel}</p>
                 </div>
                 <ConfirmDialog
                   title="Bloquear pacote?"
@@ -71,13 +68,12 @@ export function PackageReleasePanel({ packageId, packageTitle, students }: Packa
                   pendingLabel="Bloqueando…"
                   onConfirm={() => revokePackageAction(packageId, student.id)}
                   trigger={(show) => (
-                    <button
-                      type="button"
+                    <Button
                       onClick={show}
-                      className="h-10 shrink-0 cursor-pointer rounded-full px-3 text-sm font-medium text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-primary"
+                      variant="dangerLink" className="shrink-0"
                     >
                       Bloquear
-                    </button>
+                    </Button>
                   )}
                 />
               </li>
@@ -120,7 +116,6 @@ function ReleasePicker({
   onCancel: () => void;
   onDone: (message: string) => void;
 }) {
-  const searchId = useId();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -156,60 +151,32 @@ function ReleasePicker({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <label htmlFor={searchId} className="sr-only">
-            Buscar aluno
-          </label>
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted" />
-          <input
-            id={searchId}
-            type="search"
-            autoFocus
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar aluno pelo nome"
-            className="h-11 w-full rounded-full border border-border-strong bg-surface pl-11 pr-4 text-base text-ink placeholder:text-muted focus:border-primary focus:outline-2 focus:outline-primary"
-          />
-        </div>
+        <SearchField label="Buscar aluno" value={query} onChange={setQuery} autoFocus />
         {visible.length > 1 && (
-          <button
-            type="button"
+          <Button
             onClick={toggleAll}
             disabled={pending}
-            className="h-11 cursor-pointer rounded-full px-4 text-sm font-medium text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+            variant="link"
+            className="shrink-0"
           >
             {allSelected ? "Desmarcar todos" : "Selecionar todos"}
-          </button>
+          </Button>
         )}
       </div>
 
       {error && <Alert tone="error">{error}</Alert>}
 
       {visible.length === 0 ? (
-        <p className="rounded-2xl bg-surface p-6 text-center text-sm text-muted">Nenhum aluno com “{query}”.</p>
+        <p className="py-4 text-sm text-muted">Nenhum aluno com “{query}”.</p>
       ) : (
-        <ul className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto pr-1">
+        <ul className="flex max-h-[50vh] flex-col divide-y divide-border overflow-y-auto border-y border-border">
           {visible.map((student) => {
             const checked = selected.includes(student.id);
             return (
               <li key={student.id}>
-                <label
-                  className={`flex cursor-pointer items-center gap-3 rounded-2xl border bg-surface p-3 transition-colors ${
-                    checked ? "border-primary ring-1 ring-primary" : "border-border hover:border-border-strong"
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={pending}
-                    onChange={() => toggle(student.id)}
-                    className="size-5 shrink-0 cursor-pointer accent-primary"
-                  />
-                  <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
-                    {initialsOf(student.name)}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-medium text-ink">{student.name}</span>
-                </label>
+                <CheckRow checked={checked} disabled={pending} onChange={() => toggle(student.id)}>
+                  {student.name}
+                </CheckRow>
               </li>
             );
           })}

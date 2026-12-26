@@ -1,11 +1,15 @@
+import { ButtonLink } from "@/components/ui/button-link";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LinkRow, RowIcon } from "@/components/ui/row-list";
+import { SearchableRows } from "@/components/ui/searchable-rows";
+import { StatusText } from "@/components/ui/status-text";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
 import { Alert } from "@/components/ui/alert";
-import { CalendarIcon, PlusIcon, UsersIcon } from "@/components/ui/icons";
+import { CalendarIcon, PlusIcon } from "@/components/ui/icons";
 import { listMyExercises } from "@/features/exercises/server/service";
 import { listActiveAssignments, listMyPlans } from "@/features/plans/server/service";
 import { PLANS_PATH } from "@/lib/routes";
@@ -17,9 +21,6 @@ export const metadata: Metadata = {
   title: "Planos de estudo",
 };
 
-const primaryLink =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
-
 export default function PlansPage({ searchParams }: PageProps<"/planos">) {
   return (
     <>
@@ -27,10 +28,9 @@ export default function PlansPage({ searchParams }: PageProps<"/planos">) {
         title="Planos de estudo"
         description="Metas semanais por assunto. O aluno pratica todos os seus exercícios desses assuntos. Monte uma vez e atribua a quantos alunos quiser."
         actions={
-          <Link href={`${PLANS_PATH}/novo`} className={primaryLink}>
-            <PlusIcon />
-            Novo plano
-          </Link>
+          <ButtonLink href={`${PLANS_PATH}/novo`}>
+            <PlusIcon /> Novo plano
+          </ButtonLink>
         }
       />
       <Suspense fallback={<PageLoading label="Carregando planos…" />}>
@@ -57,74 +57,46 @@ async function PlansContent({ searchParams }: Pick<PageProps<"/planos">, "search
     <div className="flex flex-col gap-4">
       {params.excluido && <Alert tone="success">Plano excluído.</Alert>}
       {plans.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-border-strong/60 bg-surface p-8 sm:p-12">
-          <h2 className="text-xl font-semibold text-ink">Crie seu primeiro plano de estudo</h2>
-          <ol className="mt-4 flex flex-col gap-3 text-muted sm:flex-row sm:gap-8">
-            {["Escolha os assuntos e as horas por semana", "Os exercícios desses assuntos entram sozinhos", "Atribua o plano aos seus alunos"].map((step, index) => (
-              <li key={step} className="flex items-center gap-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">{index + 1}</span>
-                {step}
-              </li>
-            ))}
-          </ol>
-          <Link href={`${PLANS_PATH}/novo`} className={`${primaryLink} mt-8`}>
-            <PlusIcon />
-            Novo plano
-          </Link>
-        </div>
+        <EmptyState title="Crie seu primeiro plano de estudo">
+          Escolha os assuntos e as horas por semana. Os exercícios desses assuntos entram sozinhos, e você atribui o plano aos seus alunos.
+        </EmptyState>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {plans.map((plan) => {
+        <SearchableRows
+          label="Planos de estudo"
+          searchLabel="Buscar plano"
+          items={plans.map((plan) => {
             const assigned = assignments.filter((assignment) => assignment.planId === plan.id).length;
             const available = exercisesInPlan(exercises, plan.subjects.map((item) => item.subject.id)).length;
-            return (
-            <li key={plan.id}>
-              <Link
-                href={`${PLANS_PATH}/${plan.id}`}
-                className="flex h-full flex-col rounded-3xl border border-border bg-surface p-5 transition hover:-translate-y-0.5 hover:border-primary hover:shadow-lg hover:shadow-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-                    <CalendarIcon className="size-5" />
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-                      assigned ? "bg-success-soft text-success-strong" : "bg-canvas text-muted"
-                    }`}
-                  >
-                    <UsersIcon className="size-3.5" />
-                    {assigned
-                      ? `${assigned} ${assigned === 1 ? "aluno" : "alunos"}`
-                      : "Sem alunos"}
-                  </span>
-                </div>
-                <h2 className="mt-4 font-semibold text-ink">{plan.title}</h2>
-                {plan.description && <p className="mt-1 line-clamp-2 text-sm text-ink/70">{plan.description}</p>}
-                <dl className="mt-auto grid grid-cols-3 gap-2 border-t border-border pt-4 text-center">
-                  <MiniStat label="por semana" value={plan.requiredWeeklyHours ? formatHours(plan.requiredWeeklyHours) : "—"} />
-                  <MiniStat label={plan.subjects.length === 1 ? "assunto" : "assuntos"} value={String(plan.subjects.length)} />
-                  <MiniStat label={available === 1 ? "exercício" : "exercícios"} value={String(available)} />
-                </dl>
-              </Link>
-            </li>
-            );
+            const subjects = plan.subjects.map((item) => item.subject.name).join(", ");
+            return {
+              id: plan.id,
+              text: `${plan.title} ${subjects}`,
+              row: (
+                <LinkRow
+                  href={`${PLANS_PATH}/${plan.id}`}
+                  leading={
+                    <RowIcon>
+                      <CalendarIcon />
+                    </RowIcon>
+                  }
+                  title={plan.title}
+                  description={plan.description}
+                  meta={[
+                    plan.requiredWeeklyHours ? `${formatHours(plan.requiredWeeklyHours)} por semana` : "Sem meta",
+                    subjects,
+                    `${available} ${available === 1 ? "exercício" : "exercícios"}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  trailing={
+                    <StatusText tone={assigned ? "info" : "neutral"}>{assigned ? `${assigned} ${assigned === 1 ? "aluno" : "alunos"}` : "Sem alunos"}</StatusText>
+                  }
+                />
+              ),
+            };
           })}
-        </ul>
+        />
       )}
-    </div>
-  );
-}
-
-function MiniStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="mt-2">
-      <dt className="sr-only">{label}</dt>
-      <dd>
-        <span className="block font-semibold text-ink">{value}</span>
-        <span aria-hidden="true" className="text-xs text-muted">
-          {label}
-        </span>
-      </dd>
     </div>
   );
 }

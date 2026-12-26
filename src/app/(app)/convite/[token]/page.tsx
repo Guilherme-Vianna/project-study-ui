@@ -1,3 +1,7 @@
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import { ButtonLink } from "@/components/ui/button-link";
+import { NotFoundNotice } from "@/components/app/not-found-notice";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -6,7 +10,7 @@ import { AcceptInviteButton } from "@/features/enrollments/components/accept-inv
 import { Alert } from "@/components/ui/alert";
 import { AppError } from "@/server/errors";
 import { previewInvite } from "@/features/enrollments/server/service";
-import { personName, initialsOf } from "@/lib/people";
+import { personName } from "@/lib/people";
 import type { InvitePreview } from "@/features/enrollments/types";
 import { HOME_PATH, STUDENT_SIGNUP_PATH } from "@/lib/routes";
 import { loadCurrentAccount } from "@/features/account/server/current-account";
@@ -24,16 +28,13 @@ type InvitePageProps = {
 
 export default function InvitePage({ params, searchParams }: InvitePageProps) {
   return (
-    <div className="mx-auto w-full max-w-lg pt-4 sm:pt-10">
+    <div className="w-full max-w-xl">
       <Suspense fallback={<PageLoading label="Abrindo convite…" />}>
         <InviteContent params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
-
-const linkButton =
-  "inline-flex h-12 w-full items-center justify-center rounded-full px-6 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 async function InviteContent({ params, searchParams }: InvitePageProps) {
   const [{ token }, query, { account }] = await Promise.all([params, searchParams, loadCurrentAccount()]);
@@ -72,39 +73,27 @@ async function InviteContent({ params, searchParams }: InvitePageProps) {
   const role = account?.role ?? null;
 
   return (
-    <div className="rounded-3xl border border-border bg-surface p-6 text-center sm:p-10">
+    <Paper variant="outlined" className="p-6 sm:p-8">
       {query.perfil === "criado" && (
-        <div className="mb-6 text-left">
+        <div className="mb-6">
           <Alert tone="success">Perfil de aluno criado! Agora é só aceitar o convite.</Alert>
         </div>
       )}
-      <span
-        aria-hidden="true"
-        className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary-soft text-xl font-semibold text-primary"
-      >
-        {initialsOf(teacherName)}
-      </span>
-      <p className="mt-6 text-sm font-medium text-primary">Convite de professor</p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-        {teacherName} convidou você para ser aluno
-      </h1>
+      <Typography variant="h1">{teacherName} convidou você para ser aluno</Typography>
       <p className="mt-3 text-muted">
         Ao aceitar, você passa a receber os planos de estudo de quem te convidou e pode acompanhar seu progresso por
         aqui.
         {preview.expiresAt && ` Convite válido até ${formatDate(preview.expiresAt)}.`}
       </p>
 
-      <div className="mt-8 text-left">
+      <div className="mt-6">
         {role === "student" && <AcceptInviteButton token={token} />}
         {role === null && (
           <div className="flex flex-col gap-3">
-            <Link
-              href={`${STUDENT_SIGNUP_PATH}?convite=${encodeURIComponent(token)}`}
-              className={`${linkButton} bg-primary text-white hover:bg-primary-hover`}
-            >
+            <ButtonLink href={`${STUDENT_SIGNUP_PATH}?convite=${encodeURIComponent(token)}`} className="self-start">
               Criar perfil de aluno e continuar
-            </Link>
-            <p className="text-center text-sm text-muted">Leva menos de um minuto. Depois você volta para este convite.</p>
+            </ButtonLink>
+            <p className="text-sm text-muted">Leva menos de um minuto. Depois você volta para este convite.</p>
           </div>
         )}
         {role === "teacher" && (
@@ -113,33 +102,20 @@ async function InviteContent({ params, searchParams }: InvitePageProps) {
               Este convite é para alunos, e você está conectado com uma conta de professor. Para aceitar, saia e
               entre com a conta do aluno.
             </Alert>
-            <Link href={HOME_PATH} className={`${linkButton} border border-border bg-surface text-ink hover:bg-canvas`}>
+            <ButtonLink href={HOME_PATH} variant="secondary" className="self-start">
               Voltar ao início
-            </Link>
+            </ButtonLink>
           </div>
         )}
       </div>
-    </div>
+    </Paper>
   );
 }
 
 function InviteProblem({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-3xl border border-border bg-surface p-6 text-center sm:p-10">
-      <span
-        aria-hidden="true"
-        className="mx-auto flex size-16 items-center justify-center rounded-full bg-accent-soft text-2xl text-accent-strong"
-      >
-        !
-      </span>
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight text-ink">{title}</h1>
-      <p className="mt-3 text-muted">{children}</p>
-      <Link
-        href={HOME_PATH}
-        className={`${linkButton} mt-8 border border-border bg-surface text-ink hover:bg-canvas`}
-      >
-        Ir para o início
-      </Link>
-    </div>
+    <NotFoundNotice title={title} href={HOME_PATH} action="Ir para o início">
+      {children}
+    </NotFoundNotice>
   );
 }

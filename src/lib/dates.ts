@@ -40,3 +40,11 @@ export function weekStart(iso: string) {
 export function weekLabel(start: string, end: string) {
   return `${shortFormat.format(new Date(`${start}T00:00:00Z`))} a ${shortFormat.format(new Date(`${end}T00:00:00Z`))}`;
 }
+
+const hourFormat = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", hourCycle: "h23" });
+
+export function greeting(now: Date) {
+  const hour = Number(hourFormat.format(now));
+  if (hour < 5 || hour >= 18) return "Boa noite";
+  return hour < 12 ? "Bom dia" : "Boa tarde";
+}

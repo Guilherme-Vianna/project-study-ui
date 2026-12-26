@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requireTeacher } from "@/server/auth/current-user";
 import { db } from "@/server/db/client";
-import { exerciseSubjects, studyPlanSubjects, subjects } from "@/server/db/schema";
+import { exerciseSubjects, learningPaths, studyPlanSubjects, subjects } from "@/server/db/schema";
 import { isUniqueViolation, write } from "@/server/db/unit-of-work";
 import { conflict, notFound } from "@/server/errors";
 import * as input from "@/server/input";
@@ -85,6 +85,7 @@ export const deleteSubject = service(async (subjectId: string): Promise<void> =>
   const teacher = await requireTeacher();
   const subject = await findOwned(teacher.id, subjectId);
   if (await db().$count(studyPlanSubjects, eq(studyPlanSubjects.subjectId, subject.id))) throw conflict("in_use");
+  if (await db().$count(learningPaths, eq(learningPaths.subjectId, subject.id))) throw conflict("in_use");
   await write(teacher.firebaseUid, async (uow) => {
     await uow.delete(exerciseSubjects, eq(exerciseSubjects.subjectId, subject.id));
     await uow.deleteIds(subjects, [subject.id]);

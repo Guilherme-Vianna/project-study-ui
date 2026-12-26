@@ -1,5 +1,7 @@
 "use client";
 
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import { sortWeekdays, WEEKDAYS, type Weekday } from "@/features/plans/model";
 
 type WeekdayPickerProps = {
@@ -11,26 +13,21 @@ type WeekdayPickerProps = {
 
 export function WeekdayPicker({ label, value, disabled = false, onChange }: WeekdayPickerProps) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
-      {WEEKDAYS.map((day) => {
-        const active = value.includes(day.value);
-        return (
-          <button
-            key={day.value}
-            type="button"
-            aria-pressed={active}
-            aria-label={day.label}
-            title={day.label}
-            disabled={disabled}
-            onClick={() => onChange(active ? value.filter((item) => item !== day.value) : sortWeekdays([...value, day.value]))}
-            className={`h-8 min-w-10 cursor-pointer rounded-full border px-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed ${
-              active ? "border-primary bg-primary text-white" : "border-border bg-surface text-muted hover:border-border-strong hover:text-ink"
-            }`}
-          >
-            {day.short}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleButtonGroup
+      size="small"
+      color="primary"
+      fullWidth
+      aria-label={label}
+      value={value}
+      disabled={disabled}
+      onChange={(_, days: Weekday[]) => onChange(sortWeekdays(days))}
+      className="max-w-sm sm:mt-6.5"
+    >
+      {WEEKDAYS.map((day) => (
+        <ToggleButton key={day.value} value={day.value} aria-label={day.label} title={day.label} className="min-w-0 flex-1 shrink px-0 text-sm aria-pressed:bg-primary aria-pressed:text-on-primary">
+          {day.short}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
   );
 }

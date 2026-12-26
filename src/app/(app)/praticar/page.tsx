@@ -8,7 +8,7 @@ import { PracticeList } from "@/features/attempts/components/practice-list";
 import { listPlanExercises } from "@/features/attempts/server/service";
 import { AppError } from "@/server/errors";
 import { getMyStudyPlan } from "@/features/plans/server/service";
-import { MY_PLAN_PATH, PRACTICE_PATH } from "@/lib/routes";
+import { PRACTICE_PATH } from "@/lib/routes";
 import { requireStudentAccount } from "@/features/account/server/guards";
 import { formatHours, questionTypes } from "@/features/exercises/model";
 import { formatDate } from "@/lib/dates";
@@ -21,7 +21,6 @@ export default function PracticePage() {
   return (
     <>
       <PageHeader
-        back={{ href: MY_PLAN_PATH, label: "Meu plano" }}
         title="Exercícios"
         description="Todos os exercícios dos assuntos do seu plano. Abra um para responder e ver a correção do professor."
       />

@@ -1,3 +1,8 @@
+import { EmptyState } from "@/components/ui/empty-state";
+import { Alert } from "@/components/ui/alert";
+import { Avatar } from "@/components/ui/avatar";
+import { LinkRow, RowList } from "@/components/ui/row-list";
+import { ButtonLink } from "@/components/ui/button-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -9,10 +14,10 @@ import { ReviewFilters } from "@/features/attempts/components/review-filters";
 import { listAttempts } from "@/features/attempts/server/service";
 import type { Attempt } from "@/features/attempts/types";
 import { listMyStudents } from "@/features/enrollments/server/service";
-import { personName, initialsOf } from "@/lib/people";
+import { personName } from "@/lib/people";
 import { listMyExercises } from "@/features/exercises/server/service";
 import { REVIEWS_PATH } from "@/lib/routes";
-import { reviewsHref, statusFromParam } from "@/features/attempts/model";
+import { reviewsHref, savedNotice, statusFromParam } from "@/features/attempts/model";
 import { formatHours } from "@/features/exercises/model";
 import { requireTeacherAccount } from "@/features/account/server/guards";
 import { formatDateTime } from "@/lib/dates";
@@ -73,6 +78,7 @@ async function ReviewsContent({ searchParams }: Pick<PageProps<"/correcoes">, "s
 
   return (
     <div className="flex flex-col gap-4">
+      {savedNotice(params.salvo) && <Alert tone="success">{savedNotice(params.salvo)}</Alert>}
       <ReviewFilters
         status={status}
         studentId={studentId}
@@ -93,49 +99,42 @@ async function ReviewsContent({ searchParams }: Pick<PageProps<"/correcoes">, "s
       </p>
 
       {result.items.length === 0 ? (
-        <div className="rounded-3xl border border-border bg-surface p-8 text-center">
-          <p className="font-medium text-ink">{status === "pending" && !filtered ? "Nada para corrigir agora 🎉" : "Nenhuma resposta encontrada"}</p>
-          <p className="mt-1 text-sm text-muted">
-            {status === "pending" && !filtered
-              ? "Quando seus alunos responderem exercícios, as respostas aparecem aqui."
-              : "Tente outra situação ou limpe os filtros."}
-          </p>
-          {filtered && (
-            <Link href={reviewsHref({ status })} className="mt-3 inline-flex font-medium text-primary underline-offset-4 hover:underline">
-              Limpar filtros
-            </Link>
-          )}
-        </div>
+        <EmptyState
+          title={status === "pending" && !filtered ? "Nada para corrigir agora" : "Nenhuma resposta encontrada"}
+          action={
+            filtered && (
+              <ButtonLink variant="secondary" href={reviewsHref({ status })}>
+                Limpar filtros
+              </ButtonLink>
+            )
+          }
+        >
+          {status === "pending" && !filtered
+            ? "Quando seus alunos responderem exercícios, as respostas aparecem aqui."
+            : "Tente outra situação ou limpe os filtros."}
+        </EmptyState>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-surface">
+        <RowList label="Respostas">
           {result.items.map((attempt) => {
             const name = studentNames.get(attempt.studentId) ?? "Ex-aluno";
-            const exercise = exerciseById.get(attempt.exerciseId);
             return (
-              <li key={attempt.id}>
-                <Link
-                  href={`${REVIEWS_PATH}/${attempt.id}`}
-                  className="flex flex-col gap-2 p-4 hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-4 sm:px-6"
-                >
-                  <span aria-hidden="true" className="hidden size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary sm:flex">
-                    {initialsOf(name)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-ink">{exercise?.title ?? "Exercício excluído"}</p>
-                    <p className="text-sm text-muted">
-                      {name}{attempt.packageId ? " · Pacote" : ""} · {formatDateTime(attempt.submittedAt)} · {formatHours(attempt.hours)}
-                    </p>
-                    {firstText(attempt) && <p className="mt-1 line-clamp-1 text-sm text-ink/70">{firstText(attempt)}</p>}
-                  </div>
-                  <div className="flex shrink-0 flex-wrap gap-2">
+              <LinkRow
+                key={attempt.id}
+                href={`${REVIEWS_PATH}/${attempt.id}`}
+                leading={<Avatar name={name} />}
+                title={exerciseById.get(attempt.exerciseId)?.title ?? "Exercício excluído"}
+                description={firstText(attempt)}
+                meta={[name, formatDateTime(attempt.submittedAt), formatHours(attempt.hours), attempt.packageId && "Pacote"].filter(Boolean).join(" · ")}
+                trailing={
+                  <>
                     <CorrectnessBadge isCorrect={attempt.isCorrect} />
-                    <ReviewBadge status={attempt.reviewStatus} />
-                  </div>
-                </Link>
-              </li>
+                    {status !== attempt.reviewStatus && <ReviewBadge status={attempt.reviewStatus} />}
+                  </>
+                }
+              />
             );
           })}
-        </ul>
+        </RowList>
       )}
 
       {pages > 1 && (

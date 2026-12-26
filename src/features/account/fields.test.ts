@@ -25,16 +25,14 @@ describe("masks", () => {
 
 describe("validateProfile", () => {
 
-  it("follows the API rules for optional fields", () => {
+  it("follows the API rules and does not let a saved field be cleared", () => {
     const errors = validateProfile(
       { ...valid, birthDate: "2030-01-01", postalCode: "0131", mobilePhone: "(11) 3333-4444" },
       { today },
     );
     expect(Object.keys(errors).sort()).toEqual(["birthDate", "mobilePhone", "postalCode"]);
     expect(validateProfile({ ...valid, birthDate: "1899-12-31" }, { today }).birthDate).toMatch(/1900/);
-  });
 
-  it("does not let a saved field be cleared", () => {
     expect(validateProfile(valid, { today, locked: ["postalCode"] }).postalCode).toMatch(/não pode ficar em branco/);
   });
 });

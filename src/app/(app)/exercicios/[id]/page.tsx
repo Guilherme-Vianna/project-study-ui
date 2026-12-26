@@ -1,5 +1,5 @@
+import { NotFoundNotice } from "@/components/app/not-found-notice";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
@@ -40,13 +40,9 @@ async function EditExerciseForm({ params }: Pick<PageProps<"/exercicios/[id]">, 
   } catch (error) {
     if (error instanceof AppError && (error.status === 404 || error.status === 422)) {
       return (
-        <div className="max-w-xl rounded-3xl border border-border bg-surface p-8">
-          <h2 className="text-xl font-semibold text-ink">Exercício não encontrado</h2>
-          <p className="mt-2 text-muted">Ele pode ter sido excluído. Volte para a lista para ver seus exercícios.</p>
-          <Link href={EXERCISES_PATH} className="mt-6 inline-flex font-medium text-primary underline-offset-4 hover:underline">
-            Ver exercícios
-          </Link>
-        </div>
+        <NotFoundNotice heading="h2" title="Exercício não encontrado" href={EXERCISES_PATH} action="Ver exercícios">
+          Ele pode ter sido excluído. Volte para a lista para ver seus exercícios.
+        </NotFoundNotice>
       );
     }
     return <LoadError retryHref={retry} />;

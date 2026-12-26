@@ -1,5 +1,5 @@
+import { NotFoundNotice } from "@/components/app/not-found-notice";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { LoadError } from "@/components/app/load-error";
 import { PageLoading } from "@/components/app/page-loading";
@@ -32,13 +32,9 @@ async function PracticeExercise({ params }: Pick<PageProps<"/praticar/[id]">, "p
   } catch (error) {
     if (error instanceof AppError && (error.status === 404 || error.status === 422)) {
       return (
-        <div className="max-w-xl rounded-3xl border border-border bg-surface p-8">
-          <h1 className="text-xl font-semibold text-ink">Exercício não encontrado</h1>
-          <p className="mt-2 text-muted">Ele não está mais no seu plano de estudo. Volte para a lista para ver os exercícios disponíveis.</p>
-          <Link href={PRACTICE_PATH} className="mt-6 inline-flex font-medium text-primary underline-offset-4 hover:underline">
-            Ver exercícios
-          </Link>
-        </div>
+        <NotFoundNotice title="Exercício não encontrado" href={PRACTICE_PATH} action="Ver exercícios">
+          Ele não está mais no seu plano de estudo. Volte para a lista para ver os exercícios disponíveis.
+        </NotFoundNotice>
       );
     }
     return <LoadError retryHref={href} />;

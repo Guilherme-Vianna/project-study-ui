@@ -31,7 +31,7 @@ describe("migrations", () => {
     await expect(runMigrations(url)).rejects.toThrow(/alembic upgrade head/);
     await query(url, "UPDATE alembic_version SET version_num = '2c0f09dc408f'");
     await Promise.all([runMigrations(url), runMigrations(url), runMigrations(url)]);
-    expect(await query(url, "SELECT count(*)::int AS applied FROM drizzle.__drizzle_migrations")).toEqual([{ applied: 1 }]);
+    expect(await query(url, "SELECT count(*)::int AS applied FROM drizzle.__drizzle_migrations")).toEqual([{ applied: 2 }]);
   });
 
   it("accepts provider and SQLAlchemy connection strings", () => {

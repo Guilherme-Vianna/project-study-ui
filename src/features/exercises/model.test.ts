@@ -70,7 +70,7 @@ describe("toExercisePayload", () => {
 
 describe("validateExercise", () => {
 
-  it("requires a title, a correct option and content in every option", () => {
+  it("checks the title, the options and the estimated time", () => {
     const question = choiceQuestion();
     question.options = question.options.map((option) => ({ ...option, isCorrect: false }));
     question.options[1] = { ...question.options[1], text: "" };
@@ -78,9 +78,7 @@ describe("validateExercise", () => {
     expect(errors.title).toMatch(/título/);
     expect(errors.questionErrors?.[question.key].options).toMatch(/correta/);
     expect(errors.questionErrors?.[question.key].optionText?.[question.options[1].key]).toMatch(/Escreva a alternativa/);
-  });
 
-  it("checks the estimated time", () => {
     expect(validateExercise(multipleChoice({ estimatedHours: "abc" })).estimatedHours).toMatch(/números/);
     expect(validateExercise(multipleChoice({ estimatedHours: "200" })).estimatedHours).toMatch(/168/);
   });

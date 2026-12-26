@@ -41,7 +41,7 @@ export function ConfirmDialog({ trigger, title, description, confirmLabel, pendi
           <Button variant="secondary" autoFocus disabled={pending} onClick={() => setOpen(false)}>
             Cancelar
           </Button>
-          <Button variant="danger" className="sm:w-auto" loading={pending} loadingLabel={pendingLabel} onClick={confirm}>
+          <Button variant="danger" block={false} loading={pending} loadingLabel={pendingLabel} onClick={confirm}>
             {confirmLabel}
           </Button>
         </div>

@@ -57,8 +57,8 @@ describe("ExerciseEditor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remover alternativa C" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Questão 1, alternativa A" }), "1/2");
     await userEvent.type(screen.getByRole("textbox", { name: "Questão 1, alternativa B" }), "1");
-    await userEvent.click(screen.getAllByRole("button", { name: "Marcar como correta" })[0]);
-    await userEvent.click(screen.getByRole("button", { name: "Trigonometria" }));
+    await userEvent.click(screen.getAllByRole("checkbox", { name: "Resposta correta" })[0]);
+    await userEvent.click(screen.getByRole("checkbox", { name: "Trigonometria" }));
     await userEvent.type(screen.getByLabelText(/Tempo estimado/), "0,5");
     await userEvent.click(screen.getByRole("button", { name: "Criar exercício" }));
 

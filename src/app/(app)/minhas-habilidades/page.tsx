@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/ui/empty-state";
+import { RowList } from "@/components/ui/row-list";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoadError } from "@/components/app/load-error";
@@ -40,10 +42,9 @@ async function MySkills() {
 
   if (skills.length === 0) {
     return (
-      <div className="rounded-3xl border border-dashed border-border-strong/60 bg-surface p-8 sm:p-10">
-        <h2 className="text-xl font-semibold text-ink">Nenhuma avaliação ainda</h2>
-        <p className="mt-2 max-w-xl text-muted">Quando seu professor avaliar suas habilidades, como Listening ou Gramática, elas aparecem aqui.</p>
-      </div>
+      <EmptyState title="Nenhuma avaliação ainda">
+        Quando seu professor avaliar suas habilidades, como Listening ou Gramática, elas aparecem aqui.
+      </EmptyState>
     );
   }
 
@@ -58,37 +59,28 @@ async function MySkills() {
   return (
     <div className="flex flex-col gap-6">
       {sorted.map(([groupId, group]) => (
-        <section key={groupId} aria-labelledby={`group-${groupId}`} className="rounded-3xl border border-border bg-surface p-5 sm:p-6">
-          <h2 id={`group-${groupId}`} className="text-lg font-semibold text-ink">
+        <section key={groupId} aria-labelledby={`group-${groupId}`}>
+          <h2 id={`group-${groupId}`} className="mb-2 font-display text-lg font-semibold tracking-tight text-ink">
             {group.name}
           </h2>
-          <ul className="mt-4 grid gap-3 md:grid-cols-2">
+          <RowList>
             {group.skills
               .sort((a, b) => a.skill.name.localeCompare(b.skill.name, "pt-BR"))
               .map((item) => (
-                <li key={item.id} className="flex flex-col gap-2 rounded-2xl border border-border p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="font-medium text-ink">{item.skill.name}</p>
-                    <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">{item.level.name}</span>
+                <li key={item.id} className="flex flex-col gap-1 px-4 py-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <p className="font-semibold text-ink">{item.skill.name}</p>
+                    <p className="text-ink">
+                      {item.level.name} <span className="text-sm text-muted">(nível {item.level.position + 1})</span>
+                    </p>
                   </div>
-                  <LevelSteps position={item.level.position} />
                   {item.level.description && <p className="text-sm text-muted">{item.level.description}</p>}
-                  {item.notes && <p className="whitespace-pre-wrap rounded-xl bg-canvas p-3 text-sm text-ink">{item.notes}</p>}
-                  <p className="text-xs text-muted">Atualizado em {formatDate(item.updatedAt)}</p>
+                  {item.notes && <p className="whitespace-pre-wrap rounded bg-canvas px-3 py-2 text-sm text-ink">{item.notes}</p>}
+                  <p className="text-sm text-muted">Atualizado em {formatDate(item.updatedAt)}</p>
                 </li>
               ))}
-          </ul>
+          </RowList>
         </section>
-      ))}
-    </div>
-  );
-}
-
-function LevelSteps({ position }: { position: number }) {
-  return (
-    <div aria-label={`Nível ${position + 1}`} role="img" className="flex gap-1">
-      {Array.from({ length: position + 1 }, (_, index) => (
-        <span key={index} className="h-1.5 w-6 rounded-full bg-primary" />
       ))}
     </div>
   );

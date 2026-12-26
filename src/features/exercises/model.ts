@@ -51,6 +51,15 @@ export type ExerciseDraft = {
   questions: DraftQuestion[];
 };
 
+/** What the ordered lists of exercises (packages, mock exams, learning path steps) show about each one. */
+export type ExerciseListOption = {
+  id: string;
+  title: string;
+  types: ExerciseType[];
+  questionCount: number;
+  subjects: { id: string; name: string }[];
+};
+
 export type QuestionPayload = {
   type: ExerciseType;
   statement: string | null;

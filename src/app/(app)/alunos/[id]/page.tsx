@@ -1,13 +1,15 @@
+import { NotFoundNotice } from "@/components/app/not-found-notice";
+import { Avatar } from "@/components/ui/avatar";
+import { Panel } from "@/components/ui/panel";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
 import { CorrectnessBadge, ReviewBadge } from "@/features/attempts/components/attempt-parts";
 import { PlanProgress } from "@/features/plans/components/plan-progress";
 import { StudentSkillsPanel, type Assessment } from "@/features/skills/components/student-skills-panel";
-import { BooksIcon, CalendarIcon, ClipboardIcon } from "@/components/ui/icons";
 import { listAttempts } from "@/features/attempts/server/service";
 import { AppError } from "@/server/errors";
 import { listMyStudents } from "@/features/enrollments/server/service";
@@ -36,13 +38,9 @@ export default function StudentPage({ params }: PageProps<"/alunos/[id]">) {
 
 function NotFound() {
   return (
-    <div className="max-w-xl rounded-3xl border border-border bg-surface p-8">
-      <h1 className="text-xl font-semibold text-ink">Aluno não encontrado</h1>
-      <p className="mt-2 text-muted">Ele pode ter saído da sua lista. Volte para ver seus alunos.</p>
-      <Link href={STUDENTS_PATH} className="mt-6 inline-flex font-medium text-primary underline-offset-4 hover:underline">
-        Ver alunos
-      </Link>
-    </div>
+    <NotFoundNotice title="Aluno não encontrado" href={STUDENTS_PATH} action="Ver alunos">
+      Ele pode ter saído da sua lista. Volte para ver seus alunos.
+    </NotFoundNotice>
   );
 }
 
@@ -90,14 +88,13 @@ async function StudentDetail({ params }: Pick<PageProps<"/alunos/[id]">, "params
     <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: STUDENTS_PATH, label: "Alunos" }}
-        eyebrow="Aluno"
+        leading={<Avatar name={name} className="size-14 text-lg" />}
         title={name}
         description={student.mobilePhone ? formatMobilePhone(student.mobilePhone) : undefined}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-        <Panel title="Habilidades" icon={<BooksIcon className="size-5" />}>
-          <p className="-mt-2 text-sm text-muted">Escolha o nível de cada habilidade. Cada mudança fica registrada na evolução do aluno.</p>
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <Panel title="Habilidades" description="Escolha o nível de cada habilidade. Cada mudança fica registrada na evolução do aluno.">
           <StudentSkillsPanel
             studentId={id}
             studentName={name}
@@ -114,7 +111,7 @@ async function StudentDetail({ params }: Pick<PageProps<"/alunos/[id]">, "params
         </Panel>
 
         <div className="flex flex-col gap-6">
-          <Panel title="Plano de estudo" icon={<CalendarIcon className="size-5" />}>
+          <Panel title="Plano de estudo">
             {active ? (
               <>
                 <div>
@@ -141,7 +138,7 @@ async function StudentDetail({ params }: Pick<PageProps<"/alunos/[id]">, "params
             )}
           </Panel>
 
-          <Panel title="Últimas respostas" icon={<ClipboardIcon className="size-5" />}>
+          <Panel title="Últimas respostas">
             {attempts.items.length === 0 ? (
               <p className="text-sm text-muted">Nenhuma resposta enviada ainda.</p>
             ) : (
@@ -169,17 +166,5 @@ async function StudentDetail({ params }: Pick<PageProps<"/alunos/[id]">, "params
         </div>
       </div>
     </div>
-  );
-}
-
-function Panel({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 sm:p-6">
-      <h2 className="flex items-center gap-3 text-lg font-semibold text-ink">
-        <span className="flex size-10 items-center justify-center rounded-2xl bg-primary-soft text-primary">{icon}</span>
-        {title}
-      </h2>
-      {children}
-    </section>
   );
 }

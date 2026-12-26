@@ -13,14 +13,12 @@ function draft(overrides: Partial<PlanDraft> = {}): PlanDraft {
 
 describe("validatePlan", () => {
 
-  it("requires a title and weekly hours for each subject", () => {
+  it("requires a title and weekly hours, up to 168 in total", () => {
     const errors = validatePlan(draft({ title: " ", subjects: [{ subjectId: "s1", weeklyHours: "", weekdays: [] }] }));
     expect(errors.title).toBeDefined();
     expect(errors.subjectHours?.s1).toMatch(/Informe as horas/);
-  });
 
-  it("limits the weekly total to 168 hours", () => {
-    const errors = validatePlan(
+    const tooLong = validatePlan(
       draft({
         subjects: [
           { subjectId: "s1", weeklyHours: "100", weekdays: [] },
@@ -28,7 +26,7 @@ describe("validatePlan", () => {
         ],
       }),
     );
-    expect(errors.subjects).toMatch(/168/);
+    expect(tooLong.subjects).toMatch(/168/);
   });
 });
 

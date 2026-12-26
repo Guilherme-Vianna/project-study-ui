@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckRow } from "@/components/ui/check-row";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { ImageThumb } from "@/features/exercises/components/image-thumb";
@@ -119,7 +120,7 @@ export function AttemptForm({ exerciseId, packageId = null, estimatedHours, ques
 
       <ol className="flex flex-col gap-5">
         {questions.map((question, index) => (
-          <li key={question.id} className={several ? "rounded-2xl border border-border p-4" : undefined}>
+          <li key={question.id} className={several ? "rounded border border-border p-4" : undefined}>
             <QuestionAnswer
               question={question}
               number={several ? index + 1 : null}
@@ -149,7 +150,7 @@ export function AttemptForm({ exerciseId, packageId = null, estimatedHours, ques
         error={errors.hours}
         disabled={pending}
         className="sm:max-w-xs"
-        trailing={<span className="pr-4 text-sm text-muted">horas</span>}
+        trailing={<span className="text-sm">horas</span>}
         onChange={(event) => {
           const spentHours = event.target.value;
           setDraft((current) => ({ ...current, spentHours }));
@@ -197,37 +198,28 @@ function QuestionAnswer({
         <p id={hintId} className={`-mt-1 mb-1 text-sm ${error ? "text-danger" : "text-muted"}`}>
           {error ?? "Pode haver mais de uma correta."}
         </p>
-        {question.options.map((option, index) => {
-          const checked = answer.selectedOptionIds.includes(option.id);
-          return (
-            <label
+        <div className="flex flex-col divide-y divide-border rounded border border-border-strong">
+          {question.options.map((option, index) => (
+            <CheckRow
               key={option.id}
-              className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary ${
-                checked ? "border-primary bg-primary-soft" : "border-border bg-surface hover:border-border-strong"
-              }`}
+              checked={answer.selectedOptionIds.includes(option.id)}
+              disabled={pending}
+              invalid={Boolean(error) && index === 0}
+              onChange={() => onToggle(option.id)}
             >
-              <input
-                type="checkbox"
-                className="sr-only"
-                checked={checked}
-                disabled={pending}
-                data-error={error && index === 0 ? "true" : undefined}
-                onChange={() => onToggle(option.id)}
-              />
-              <span
-                aria-hidden="true"
-                className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${checked ? "bg-primary text-white" : "bg-canvas text-ink"}`}
-              >
-                {optionLetter(index)}
+              <span className="flex gap-2">
+                <span aria-hidden="true" className="font-semibold">
+                  {optionLetter(index)}.
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="sr-only">Alternativa {optionLetter(index)}: </span>
+                  {option.text && <span className="block whitespace-pre-wrap">{option.text}</span>}
+                  {option.image && <ImageThumb url={option.image.url} alt={`Imagem da alternativa ${optionLetter(index)}`} className="mt-2 size-24" />}
+                </span>
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="sr-only">Alternativa {optionLetter(index)}: </span>
-                {option.text && <span className="block whitespace-pre-wrap text-ink">{option.text}</span>}
-                {option.image && <ImageThumb url={option.image.url} alt={`Imagem da alternativa ${optionLetter(index)}`} className="mt-2 size-24" />}
-              </span>
-            </label>
-          );
-        })}
+            </CheckRow>
+          ))}
+        </div>
       </fieldset>
     );
   }

@@ -1,10 +1,10 @@
+import { ButtonLink } from "@/components/ui/button-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { ExerciseBoard, NEW_EXERCISE_LINK } from "@/features/exercises/components/exercise-board";
+import { ExerciseBoard } from "@/features/exercises/components/exercise-board";
 import { Alert } from "@/components/ui/alert";
 import { PlusIcon } from "@/components/ui/icons";
 import { listMyExercises } from "@/features/exercises/server/service";
@@ -25,10 +25,10 @@ export default function ExercisesPage({ searchParams }: PageProps<"/exercicios">
         title="Exercícios"
         description="Questões de múltipla escolha ou de resposta aberta. Os alunos veem as que têm algum assunto do plano deles."
         actions={
-          <Link href={`${EXERCISES_PATH}/novo`} className={NEW_EXERCISE_LINK}>
+          <ButtonLink href={`${EXERCISES_PATH}/novo`}>
             <PlusIcon />
             Novo exercício
-          </Link>
+          </ButtonLink>
         }
       />
       <Suspense fallback={<PageLoading label="Carregando exercícios…" />}>

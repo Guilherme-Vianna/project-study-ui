@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isWebUrl } from "@/lib/url";
 
 export const id = z.guid();
 export const requiredText = (max: number) => z.string().trim().min(1).max(max);
@@ -14,3 +15,6 @@ export function distinct<T extends z.ZodType>(item: T, { min = 0, max }: { min?:
     .max(max)
     .refine((values) => new Set(values).size === values.length, "Values must be unique");
 }
+
+/** Links are rendered as anchors, so only http(s) is accepted: never `javascript:` or `data:`. */
+export const httpUrl = (max: number) => z.string().trim().max(max).refine(isWebUrl, "Must be an http(s) URL without credentials");

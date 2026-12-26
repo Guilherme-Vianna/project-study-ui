@@ -104,8 +104,3 @@ export function validateSkillGroup(draft: SkillGroupDraft, existingNames: string
   if (Object.keys(items).length) errors.items = items;
   return errors;
 }
-
-export function levelProgress(position: number, total: number | null) {
-  if (!total) return null;
-  return Math.round(((position + 1) / total) * 100);
-}

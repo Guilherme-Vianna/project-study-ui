@@ -8,8 +8,8 @@ import { InviteCreator } from "@/features/enrollments/components/invite-creator"
 import { InviteList, type InviteItem } from "@/features/enrollments/components/invite-list";
 import type { StudentItem } from "@/features/enrollments/student-filters";
 import { StudentList } from "@/features/enrollments/components/student-list";
-import { UsersIcon } from "@/components/ui/icons";
 import { listMyInvites, listMyStudents } from "@/features/enrollments/server/service";
+import { listActiveAssignments, listMyPlans } from "@/features/plans/server/service";
 import { personName } from "@/lib/people";
 import type { Invite } from "@/features/enrollments/types";
 import type { Profile } from "@/features/account/types";
@@ -37,13 +37,13 @@ export default function StudentsPage() {
   );
 }
 
-function toStudentItem(student: Profile): StudentItem {
+function toStudentItem(student: Profile, plan: string | null): StudentItem {
   const phone = student.mobilePhone ? formatMobilePhone(student.mobilePhone) : null;
   return {
     id: student.id,
     name: personName(student) || "Aluno sem nome",
     phone,
-    phoneHref: student.mobilePhone ? `tel:${student.mobilePhone}` : null,
+    plan,
     complete: student.profileComplete,
   };
 }
@@ -71,30 +71,29 @@ async function StudentsContent() {
 
   let data;
   try {
-    data = await Promise.all([listMyStudents(), listMyInvites(), appOrigin()]);
+    data = await Promise.all([listMyStudents(), listMyInvites(), appOrigin(), listMyPlans(), listActiveAssignments()]);
   } catch {
     return <LoadError retryHref={STUDENTS_PATH} />;
   }
-  const [students, invites, origin] = data;
+  const [students, invites, origin, plans, assignments] = data;
+  const planTitles = new Map(plans.map((plan) => [plan.id, plan.title]));
+  const planOf = new Map(assignments.map((assignment) => [assignment.studentId, planTitles.get(assignment.planId) ?? null]));
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <section aria-labelledby="class-title" className="flex flex-col gap-4">
-        <h2 id="class-title" className="flex items-center gap-3 text-xl font-semibold text-ink">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-            <UsersIcon className="size-5" />
-          </span>
+        <h2 id="class-title" className="sr-only">
           Seus alunos
         </h2>
-        <StudentList students={students.map(toStudentItem)} />
+        <StudentList students={students.map((student) => toStudentItem(student, planOf.get(student.id) ?? null))} />
       </section>
 
       <section
         aria-labelledby="invite-title"
-        className="flex flex-col gap-6 rounded-3xl border border-border bg-surface p-6 lg:sticky lg:top-24"
+        className="flex flex-col gap-6 rounded-card bg-surface p-5 shadow-card sm:p-6 xl:sticky xl:top-6"
       >
         <div>
-          <h2 id="invite-title" className="text-xl font-semibold text-ink">
+          <h2 id="invite-title" className="font-display text-[1.1875rem] font-semibold tracking-tight text-ink">
             Convidar alunos
           </h2>
           <p className="mt-1 text-sm text-muted">

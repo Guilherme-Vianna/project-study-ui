@@ -1,6 +1,8 @@
+import { Panel } from "@/components/ui/panel";
+import { ButtonLink } from "@/components/ui/button-link";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
@@ -9,10 +11,10 @@ import { PlanProgress } from "@/features/plans/components/plan-progress";
 import { DeletePlanButton, EndAssignmentButton } from "@/features/plans/components/plan-actions";
 import { PlanNotFound } from "@/features/plans/components/plan-not-found";
 import { Alert } from "@/components/ui/alert";
-import { BooksIcon, ClipboardIcon, PencilIcon, UsersIcon } from "@/components/ui/icons";
+import { PencilIcon } from "@/components/ui/icons";
 import { AppError } from "@/server/errors";
 import { listMyStudents } from "@/features/enrollments/server/service";
-import { personName, initialsOf } from "@/lib/people";
+import { personName } from "@/lib/people";
 import { listMyExercises } from "@/features/exercises/server/service";
 import { getAssignmentProgress, getPlan, listActiveAssignments, listMyPlans } from "@/features/plans/server/service";
 import { EXERCISES_PATH, PLANS_PATH, STUDENTS_PATH } from "@/lib/routes";
@@ -69,28 +71,25 @@ async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {assignments.length === 0 && <DeletePlanButton planId={plan.id} title={plan.title} />}
-            <Link
-              href={`${href}/editar`}
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-medium text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
+            <ButtonLink href={`${href}/editar`} variant="secondary">
               <PencilIcon />
               Editar plano
-            </Link>
+            </ButtonLink>
           </div>
         }
       />
       {query.salvo === "criado" && <Alert tone="success">Plano criado! Agora atribua a seus alunos.</Alert>}
       {query.salvo === "editado" && <Alert tone="success">Alterações salvas. Os alunos já veem a versão nova.</Alert>}
 
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Stat label="Meta semanal" value={plan.requiredWeeklyHours ? formatHours(plan.requiredWeeklyHours) : "—"} />
-        <Stat label="Assuntos" value={String(plan.subjects.length)} />
-        <Stat label="Exercícios disponíveis" value={String(exercises.length)} />
-        <Stat label="Alunos" value={String(assignments.length)} />
+      <dl className="flex flex-wrap gap-x-10 gap-y-3">
+        <Fact label="Meta semanal" value={plan.requiredWeeklyHours ? formatHours(plan.requiredWeeklyHours) : "Sem meta"} />
+        <Fact label="Assuntos" value={String(plan.subjects.length)} />
+        <Fact label="Exercícios disponíveis" value={String(exercises.length)} />
+        <Fact label="Alunos" value={String(assignments.length)} />
       </dl>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <Panel title="Alunos com este plano" icon={<UsersIcon className="size-5" />}>
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <Panel title="Alunos com este plano">
           <AssignStudentButton
             planId={plan.id}
             planTitle={plan.title}
@@ -106,18 +105,15 @@ async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
             })}
           />
           {assignments.length === 0 ? (
-            <p className="rounded-2xl bg-canvas px-4 py-3 text-sm text-muted">Nenhum aluno segue este plano ainda.</p>
+            <p className="text-sm text-muted">Nenhum aluno segue este plano ainda.</p>
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col divide-y divide-border">
               {assignments.map((assignment, index) => {
                 const name = studentName.get(assignment.studentId) ?? "Aluno";
                 const stats = progress[index];
                 return (
-                  <li key={assignment.id} className="rounded-2xl border border-border p-4">
+                  <li key={assignment.id} className="py-4 first:pt-0 last:pb-0">
                     <div className="flex items-center gap-3">
-                      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
-                        {initialsOf(name)}
-                      </span>
                       <div className="min-w-0 flex-1">
                         <Link href={`${STUDENTS_PATH}/${assignment.studentId}`} className="block truncate font-medium text-ink hover:text-primary hover:underline">
                           {name}
@@ -147,7 +143,7 @@ async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
         </Panel>
 
         <div className="flex flex-col gap-6">
-          <Panel title="Assuntos e metas" icon={<BooksIcon className="size-5" />}>
+          <Panel title="Assuntos e metas">
             {plan.subjects.length === 0 ? (
               <p className="text-sm text-muted">Nenhum assunto. Edite o plano para definir metas semanais.</p>
             ) : (
@@ -160,16 +156,15 @@ async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
                         {item.weekdays.length ? item.weekdays.map((day) => weekdayShort.get(day)).join(", ") : "Qualquer dia"}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-sm font-medium text-primary">
-                      {formatHours(item.weeklyHours)}/sem
+                    <span className="shrink-0 text-sm text-ink">
+                      {formatHours(item.weeklyHours)} por semana
                     </span>
                   </li>
                 ))}
               </ul>
             )}
           </Panel>
-          <Panel title="Exercícios disponíveis" icon={<ClipboardIcon className="size-5" />}>
-            <p className="-mt-2 text-sm text-muted">Todos os seus exercícios com algum assunto do plano. Novos exercícios entram sozinhos.</p>
+          <Panel title="Exercícios disponíveis" description="Todos os seus exercícios com algum assunto do plano. Novos exercícios entram sozinhos.">
             {exercises.length === 0 ? (
               <p className="text-sm text-muted">
                 Nenhum exercício usa os assuntos deste plano.{" "}
@@ -201,23 +196,11 @@ async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
   );
 }
 
-function Panel({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <section className="flex flex-col gap-4 rounded-3xl border border-border bg-surface p-5 sm:p-6">
-      <h2 className="flex items-center gap-3 text-lg font-semibold text-ink">
-        <span className="flex size-10 items-center justify-center rounded-2xl bg-primary-soft text-primary">{icon}</span>
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl border border-border bg-surface p-4">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold text-ink">{value}</dd>
+    <div>
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="font-semibold text-ink">{value}</dd>
     </div>
   );
 }

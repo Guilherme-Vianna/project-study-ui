@@ -1,10 +1,14 @@
+import { StatusText } from "@/components/ui/status-text";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LinkRow, RowIcon } from "@/components/ui/row-list";
+import { SearchableRows } from "@/components/ui/searchable-rows";
+import { ButtonLink } from "@/components/ui/button-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { PlusIcon } from "@/components/ui/icons";
+import { PackageIcon, PlusIcon } from "@/components/ui/icons";
 import { listPackages } from "@/features/packages/server/service";
 import { PACKAGES_PATH } from "@/lib/routes";
 import { requireTeacherAccount } from "@/features/account/server/guards";
@@ -21,12 +25,12 @@ export default function PackagesPage() {
         title="Pacotes de exercícios"
         description="Agrupe exercícios, como um “Pacote de Nivelamento”, e libere para os alunos quando quiser. Sem liberar, o aluno não vê o pacote."
         actions={
-          <Link
+          <ButtonLink
             href={`${PACKAGES_PATH}/novo`}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-medium text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            
           >
             <PlusIcon /> Novo pacote
-          </Link>
+          </ButtonLink>
         }
       />
       <Suspense fallback={<PageLoading label="Carregando pacotes…" />}>
@@ -48,41 +52,42 @@ async function PackageList() {
 
   if (packages.length === 0) {
     return (
-      <div className="rounded-3xl border border-dashed border-border-strong/60 bg-surface p-8 sm:p-10">
-        <h2 className="text-xl font-semibold text-ink">Nenhum pacote ainda</h2>
-        <p className="mt-2 max-w-xl text-muted">
-          Crie um pacote com os exercícios que quer aplicar juntos. Depois escolha para quais alunos liberar.
-        </p>
-        <Link href={`${PACKAGES_PATH}/novo`} className="mt-6 inline-flex font-medium text-primary underline-offset-4 hover:underline">
-          Criar o primeiro pacote
-        </Link>
-      </div>
+      <EmptyState title="Nenhum pacote ainda">
+        Crie um pacote com os exercícios que quer aplicar juntos. Depois escolha para quais alunos liberar.
+      </EmptyState>
     );
   }
 
   return (
-    <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {packages.map((item) => (
-        <li key={item.id}>
-          <Link
+    <SearchableRows
+      label="Pacotes de exercícios"
+      searchLabel="Buscar pacote"
+      items={packages.map((item) => ({
+        id: item.id,
+        text: item.title,
+        row: (
+          <LinkRow
             href={`${PACKAGES_PATH}/${item.id}`}
-            className="flex h-full flex-col gap-3 rounded-3xl border border-border bg-surface p-5 transition hover:border-primary hover:shadow-lg hover:shadow-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <h2 className="font-semibold text-ink">{item.title}</h2>
-            {item.description && <p className="line-clamp-2 text-sm text-ink/70">{item.description}</p>}
-            <div className="mt-auto flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full border border-border bg-canvas px-2.5 py-0.5 text-ink">{exerciseCountLabel(item.exercises.length)}</span>
-              {item.releases.length ? (
-                <span className="rounded-full bg-success-soft px-2.5 py-0.5 font-medium text-success-strong">
+            leading={
+              <RowIcon>
+                <PackageIcon />
+              </RowIcon>
+            }
+            title={item.title}
+            description={item.description}
+            meta={exerciseCountLabel(item.exercises.length)}
+            trailing={
+              item.releases.length ? (
+                <StatusText tone="success">
                   Liberado para {item.releases.length} {item.releases.length === 1 ? "aluno" : "alunos"}
-                </span>
+                </StatusText>
               ) : (
-                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-medium text-accent-strong">Ainda não liberado</span>
-              )}
-            </div>
-          </Link>
-        </li>
-      ))}
-    </ul>
+                <StatusText tone="neutral">Ainda não liberado</StatusText>
+              )
+            }
+          />
+        ),
+      }))}
+    />
   );
 }
