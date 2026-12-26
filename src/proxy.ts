@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { HOME_PATH, LOGIN_PATH, NEXT_PARAM, PROTECTED_PATHS, SESSION_COOKIE } from "@/lib/auth/constants";
-import { safeNextPath } from "@/lib/auth/next-path";
+import { HOME_PATH, LOGIN_PATH, NEXT_PARAM, PROTECTED_PATHS, SESSION_COOKIE } from "@/lib/routes";
+import { safeNextPath } from "@/features/auth/next-path";
 
 export function proxy(request: NextRequest) {
   const hasSession = request.cookies.has(SESSION_COOKIE);
@@ -29,6 +29,8 @@ export const config = {
     "/assuntos/:path*",
     "/exercicios/:path*",
     "/planos/:path*",
+    "/pacotes/:path*",
+    "/meus-pacotes/:path*",
     "/correcoes/:path*",
     "/habilidades/:path*",
     "/meu-plano/:path*",

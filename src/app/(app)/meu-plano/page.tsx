@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { PlanProgress } from "@/components/plans/plan-progress";
-import { NoPlan } from "@/components/practice/no-plan";
-import { ApiError } from "@/lib/api/client";
-import { personName } from "@/lib/api/enrollments";
-import { getMyProgress, getMyStudyPlan } from "@/lib/api/plans";
-import { MY_PLAN_PATH, PRACTICE_PATH } from "@/lib/auth/constants";
-import { requireStudentAccount } from "@/lib/auth/student-guard";
-import { formatHours } from "@/lib/exercises/model";
-import { formatDate } from "@/lib/invites/validity";
-import { isoDate, shiftDate, weekLabel } from "@/lib/plans/weeks";
+import { PlanProgress } from "@/features/plans/components/plan-progress";
+import { NoPlan } from "@/features/attempts/components/no-plan";
+import { AppError } from "@/server/errors";
+import { personName } from "@/lib/people";
+import { getMyProgress, getMyStudyPlan } from "@/features/plans/server/service";
+import { MY_PLAN_PATH, PRACTICE_PATH } from "@/lib/routes";
+import { requireStudentAccount } from "@/features/account/server/guards";
+import { formatHours } from "@/features/exercises/model";
+import { formatDate, isoDate, shiftDate, weekLabel } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Meu plano",
@@ -32,14 +31,14 @@ const linkButton =
 
 async function MyPlan({ searchParams }: Pick<PageProps<"/meu-plano">, "searchParams">) {
   const [account, params] = await Promise.all([requireStudentAccount(), searchParams]);
-  if (!account) return <ApiUnavailable retryHref={MY_PLAN_PATH} />;
+  if (!account) return <LoadError retryHref={MY_PLAN_PATH} />;
   const week = typeof params.semana === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.semana) ? params.semana : undefined;
 
   let data;
   try {
     data = await Promise.all([getMyStudyPlan(), getMyProgress(week)]);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) {
+    if (error instanceof AppError && error.status === 404) {
       return (
         <>
           <PageHeader title="Meu plano" />
@@ -47,14 +46,14 @@ async function MyPlan({ searchParams }: Pick<PageProps<"/meu-plano">, "searchPar
         </>
       );
     }
-    return <ApiUnavailable retryHref={MY_PLAN_PATH} />;
+    return <LoadError retryHref={MY_PLAN_PATH} />;
   }
   const [plan, progress] = data;
   const teacher = personName(plan.teacher) || "seu professor";
   const today = isoDate(new Date());
-  const previous = shiftDate(progress.week_start, -7);
-  const next = shiftDate(progress.week_start, 7);
-  const isCurrentWeek = progress.week_start <= today && today <= progress.week_end;
+  const previous = shiftDate(progress.weekStart, -7);
+  const next = shiftDate(progress.weekStart, 7);
+  const isCurrentWeek = progress.weekStart <= today && today <= progress.weekEnd;
 
   return (
     <div className="flex flex-col gap-6">
@@ -67,18 +66,18 @@ async function MyPlan({ searchParams }: Pick<PageProps<"/meu-plano">, "searchPar
             href={PRACTICE_PATH}
             className="inline-flex h-12 items-center justify-center rounded-full bg-primary px-6 font-medium text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Praticar {plan.available_exercises} {plan.available_exercises === 1 ? "exercício" : "exercícios"}
+            Praticar {plan.availableExercises} {plan.availableExercises === 1 ? "exercício" : "exercícios"}
           </Link>
         }
       />
       <p className="-mt-6 text-sm text-muted">
-        Plano de {teacher}, desde {formatDate(plan.assigned_at)} · meta de {formatHours(plan.required_weekly_hours)} por semana
+        Plano de {teacher}, desde {formatDate(plan.assignedAt)} · meta de {formatHours(plan.requiredWeeklyHours)} por semana
       </p>
 
       <section aria-labelledby="week-title" className="flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 id="week-title" className="text-lg font-semibold text-ink">
-            {isCurrentWeek ? "Esta semana" : "Semana"} · {weekLabel(progress.week_start, progress.week_end)}
+            {isCurrentWeek ? "Esta semana" : "Semana"} · {weekLabel(progress.weekStart, progress.weekEnd)}
           </h2>
           <nav aria-label="Trocar semana" className="flex gap-2">
             <Link href={`${MY_PLAN_PATH}?semana=${previous}`} className={linkButton}>

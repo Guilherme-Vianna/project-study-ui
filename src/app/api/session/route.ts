@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE } from "@/lib/auth/constants";
-import { verifyIdToken } from "@/lib/auth/session";
+import { SESSION_COOKIE } from "@/lib/routes";
+import { verifyIdToken } from "@/server/auth/session";
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {

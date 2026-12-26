@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { SubjectBoard } from "@/components/subjects/subject-board";
-import { listMySubjects } from "@/lib/api/subjects";
-import { HOME_PATH, ONBOARDING_PATH, SUBJECTS_PATH } from "@/lib/auth/constants";
-import { loadCurrentAccount } from "@/lib/auth/current-account";
-import { formatDate } from "@/lib/invites/validity";
+import { SubjectBoard } from "@/features/subjects/components/subject-board";
+import { listMySubjects } from "@/features/subjects/server/service";
+import { HOME_PATH, ONBOARDING_PATH, SUBJECTS_PATH } from "@/lib/routes";
+import { loadCurrentAccount } from "@/features/account/server/current-account";
+import { formatDate } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Assuntos",
@@ -30,7 +30,7 @@ export default function SubjectsPage() {
 
 async function SubjectsContent() {
   const { account } = await loadCurrentAccount();
-  if (!account) return <ApiUnavailable retryHref={SUBJECTS_PATH} />;
+  if (!account) return <LoadError retryHref={SUBJECTS_PATH} />;
   if (!account.role) redirect(ONBOARDING_PATH);
   if (account.role !== "teacher") redirect(HOME_PATH);
 
@@ -38,7 +38,7 @@ async function SubjectsContent() {
   try {
     subjects = await listMySubjects();
   } catch {
-    return <ApiUnavailable retryHref={SUBJECTS_PATH} />;
+    return <LoadError retryHref={SUBJECTS_PATH} />;
   }
 
   return (
@@ -47,8 +47,8 @@ async function SubjectsContent() {
         id: subject.id,
         name: subject.name,
         description: subject.description,
-        createdAt: subject.created_at,
-        createdLabel: formatDate(subject.created_at),
+        createdAt: subject.createdAt,
+        createdLabel: formatDate(subject.createdAt),
       }))}
     />
   );

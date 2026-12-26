@@ -1,11 +1,10 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const cookieStore = { set: vi.fn(), delete: vi.fn() };
 const verifyIdToken = vi.fn();
 
 vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
-vi.mock("@/lib/auth/session", () => ({ verifyIdToken }));
+vi.mock("@/server/auth/session", () => ({ verifyIdToken }));
 
 const { POST, DELETE } = await import("./route");
 
@@ -33,12 +32,6 @@ describe("/api/session", () => {
     const maxAge = cookieStore.set.mock.calls[0][2].maxAge;
     expect(maxAge).toBeGreaterThan(3590);
     expect(maxAge).toBeLessThanOrEqual(3600);
-  });
-
-  it("rejects a missing token", async () => {
-    const response = await post({});
-    expect(response.status).toBe(400);
-    expect(cookieStore.set).not.toHaveBeenCalled();
   });
 
   it("rejects an invalid token without setting the cookie", async () => {

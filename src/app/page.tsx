@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { LoginForm } from "@/components/auth/login-form";
-import { StudyPreview } from "@/components/auth/study-preview";
+import { LoginForm } from "@/features/auth/components/login-form";
+import { StudyPreview } from "@/features/auth/components/study-preview";
 import { Logo } from "@/components/brand/logo";
 
 export const metadata: Metadata = {

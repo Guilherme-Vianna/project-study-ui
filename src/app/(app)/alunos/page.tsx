@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { InviteCreator } from "@/components/invites/invite-creator";
-import { InviteList, type InviteItem } from "@/components/invites/invite-list";
-import type { StudentItem } from "@/components/students/student-filters";
-import { StudentList } from "@/components/students/student-list";
+import { InviteCreator } from "@/features/enrollments/components/invite-creator";
+import { InviteList, type InviteItem } from "@/features/enrollments/components/invite-list";
+import type { StudentItem } from "@/features/enrollments/student-filters";
+import { StudentList } from "@/features/enrollments/components/student-list";
 import { UsersIcon } from "@/components/ui/icons";
-import { listMyInvites, listMyStudents, personName, type Invite } from "@/lib/api/enrollments";
-import type { Profile } from "@/lib/api/profiles";
-import { HOME_PATH, INVITE_PATH, ONBOARDING_PATH, STUDENTS_PATH } from "@/lib/auth/constants";
-import { loadCurrentAccount } from "@/lib/auth/current-account";
-import { appOrigin, invitePath } from "@/lib/invites/links";
-import { formatDate } from "@/lib/invites/validity";
-import { formatMobilePhone } from "@/lib/profile/fields";
+import { listMyInvites, listMyStudents } from "@/features/enrollments/server/service";
+import { personName } from "@/lib/people";
+import type { Invite } from "@/features/enrollments/types";
+import type { Profile } from "@/features/account/types";
+import { HOME_PATH, INVITE_PATH, ONBOARDING_PATH, STUDENTS_PATH } from "@/lib/routes";
+import { loadCurrentAccount } from "@/features/account/server/current-account";
+import { appOrigin, invitePath } from "@/features/enrollments/links";
+import { formatDate } from "@/lib/dates";
+import { formatMobilePhone } from "@/features/account/fields";
 
 export const metadata: Metadata = {
   title: "Alunos",
@@ -36,34 +38,34 @@ export default function StudentsPage() {
 }
 
 function toStudentItem(student: Profile): StudentItem {
-  const phone = student.mobile_phone ? formatMobilePhone(student.mobile_phone) : null;
+  const phone = student.mobilePhone ? formatMobilePhone(student.mobilePhone) : null;
   return {
     id: student.id,
     name: personName(student) || "Aluno sem nome",
     phone,
-    phoneHref: student.mobile_phone ? `tel:${student.mobile_phone}` : null,
-    complete: student.profile_complete,
+    phoneHref: student.mobilePhone ? `tel:${student.mobilePhone}` : null,
+    complete: student.profileComplete,
   };
 }
 
 function toInviteItem(invite: Invite, origin: string): InviteItem {
-  const expired = !invite.revoked_at && !invite.is_active;
+  const expired = !invite.revokedAt && !invite.isActive;
   return {
     id: invite.id,
     link: `${origin}${invitePath(invite.token)}`,
-    createdLabel: formatDate(invite.created_at),
-    expiresLabel: invite.expires_at ? formatDate(invite.expires_at) : null,
-    inactiveReason: invite.revoked_at
-      ? `desativado em ${formatDate(invite.revoked_at)}`
-      : expired && invite.expires_at
-        ? `expirou em ${formatDate(invite.expires_at)}`
+    createdLabel: formatDate(invite.createdAt),
+    expiresLabel: invite.expiresAt ? formatDate(invite.expiresAt) : null,
+    inactiveReason: invite.revokedAt
+      ? `desativado em ${formatDate(invite.revokedAt)}`
+      : expired && invite.expiresAt
+        ? `expirou em ${formatDate(invite.expiresAt)}`
         : null,
   };
 }
 
 async function StudentsContent() {
   const { account } = await loadCurrentAccount();
-  if (!account) return <ApiUnavailable retryHref={STUDENTS_PATH} />;
+  if (!account) return <LoadError retryHref={STUDENTS_PATH} />;
   if (!account.role) redirect(ONBOARDING_PATH);
   if (account.role !== "teacher") redirect(HOME_PATH);
 
@@ -71,7 +73,7 @@ async function StudentsContent() {
   try {
     data = await Promise.all([listMyStudents(), listMyInvites(), appOrigin()]);
   } catch {
-    return <ApiUnavailable retryHref={STUDENTS_PATH} />;
+    return <LoadError retryHref={STUDENTS_PATH} />;
   }
   const [students, invites, origin] = data;
 

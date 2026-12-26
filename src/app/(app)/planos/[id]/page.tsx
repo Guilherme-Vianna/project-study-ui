@@ -1,27 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { AssignStudentButton } from "@/components/plans/assign-student-button";
-import { PlanProgress } from "@/components/plans/plan-progress";
-import { DeletePlanButton, EndAssignmentButton } from "@/components/plans/plan-actions";
-import { PlanNotFound } from "@/components/plans/plan-not-found";
+import { AssignStudentButton } from "@/features/plans/components/assign-student-button";
+import { PlanProgress } from "@/features/plans/components/plan-progress";
+import { DeletePlanButton, EndAssignmentButton } from "@/features/plans/components/plan-actions";
+import { PlanNotFound } from "@/features/plans/components/plan-not-found";
 import { Alert } from "@/components/ui/alert";
 import { BooksIcon, ClipboardIcon, PencilIcon, UsersIcon } from "@/components/ui/icons";
-import { ApiError } from "@/lib/api/client";
-import { listMyStudents, personName } from "@/lib/api/enrollments";
-import { listMyExercises } from "@/lib/api/exercises";
-import { getAssignmentProgress, getPlan, listActiveAssignments, listMyPlans, type Progress } from "@/lib/api/plans";
-import { EXERCISES_PATH, PLANS_PATH, STUDENTS_PATH } from "@/lib/auth/constants";
-import { reviewsHref } from "@/lib/attempts/model";
-import { exerciseKindLabel, formatHours, questionCountLabel, questionTypes } from "@/lib/exercises/model";
-import { requireTeacherAccount } from "@/lib/exercises/teacher-guard";
-import { formatDate } from "@/lib/invites/validity";
-import { initialsOf } from "@/lib/people";
-import { exercisesInPlan, WEEKDAYS } from "@/lib/plans/model";
-import { formatMobilePhone } from "@/lib/profile/fields";
+import { AppError } from "@/server/errors";
+import { listMyStudents } from "@/features/enrollments/server/service";
+import { personName, initialsOf } from "@/lib/people";
+import { listMyExercises } from "@/features/exercises/server/service";
+import { getAssignmentProgress, getPlan, listActiveAssignments, listMyPlans } from "@/features/plans/server/service";
+import { EXERCISES_PATH, PLANS_PATH, STUDENTS_PATH } from "@/lib/routes";
+import { reviewsHref } from "@/features/attempts/model";
+import { exerciseKindLabel, formatHours, questionCountLabel, questionTypes } from "@/features/exercises/model";
+import { requireTeacherAccount } from "@/features/account/server/guards";
+import { formatDate } from "@/lib/dates";
+import { exercisesInPlan, WEEKDAYS } from "@/features/plans/model";
+import { formatMobilePhone } from "@/features/account/fields";
 
 export const metadata: Metadata = {
   title: "Plano de estudo",
@@ -40,33 +40,21 @@ const weekdayShort = new Map(WEEKDAYS.map((day) => [day.value, day.short]));
 async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
   const [account, { id }, query] = await Promise.all([requireTeacherAccount(), params, searchParams]);
   const href = `${PLANS_PATH}/${encodeURIComponent(id)}`;
-  if (!account) return <ApiUnavailable retryHref={href} />;
+  if (!account) return <LoadError retryHref={href} />;
 
   let data;
   try {
-    data = await Promise.all([getPlan(id), listActiveAssignments(id), listMyStudents(), listMyPlans(), listMyExercises()]);
+    data = await Promise.all([getPlan(id), listActiveAssignments(), listMyStudents(), listMyPlans(), listMyExercises()]);
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 422)) return <PlanNotFound />;
-    return <ApiUnavailable retryHref={href} />;
+    if (error instanceof AppError && (error.status === 404 || error.status === 422)) return <PlanNotFound />;
+    return <LoadError retryHref={href} />;
   }
-  const [plan, assignments, students, plans, allExercises] = data;
+  const [plan, allAssignments, students, plans, allExercises] = data;
+  const assignments = allAssignments.filter((assignment) => assignment.planId === plan.id);
 
-  let progress: (Progress | null)[];
-  let busy: Map<string, { planId: string; title: string }>;
-  try {
-    const [progressList, otherAssignments] = await Promise.all([
-      Promise.all(assignments.map((assignment) => getAssignmentProgress(plan.id, assignment.id).catch(() => null))),
-      Promise.all(plans.map(async (other) => ({ id: other.id, title: other.title, assignments: await listActiveAssignments(other.id) }))),
-    ]);
-    progress = progressList;
-    busy = new Map(
-      otherAssignments.flatMap((other) =>
-        other.assignments.map((assignment) => [assignment.student_id, { planId: other.id, title: other.title }] as const),
-      ),
-    );
-  } catch {
-    return <ApiUnavailable retryHref={href} />;
-  }
+  const progress = await Promise.all(assignments.map((assignment) => getAssignmentProgress(plan.id, assignment.id).catch(() => null)));
+  const planTitle = new Map(plans.map((other) => [other.id, other.title]));
+  const busy = new Map(allAssignments.map(({ studentId, planId }) => [studentId, { planId, title: planTitle.get(planId) ?? "" }]));
 
   const studentName = new Map(students.map((student) => [student.id, personName(student) || "Aluno sem nome"]));
   const exercises = exercisesInPlan(allExercises, plan.subjects.map((item) => item.subject.id)).sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
@@ -95,7 +83,7 @@ async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
       {query.salvo === "editado" && <Alert tone="success">Alterações salvas. Os alunos já veem a versão nova.</Alert>}
 
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Stat label="Meta semanal" value={plan.required_weekly_hours ? formatHours(plan.required_weekly_hours) : "—"} />
+        <Stat label="Meta semanal" value={plan.requiredWeeklyHours ? formatHours(plan.requiredWeeklyHours) : "—"} />
         <Stat label="Assuntos" value={String(plan.subjects.length)} />
         <Stat label="Exercícios disponíveis" value={String(exercises.length)} />
         <Stat label="Alunos" value={String(assignments.length)} />
@@ -111,7 +99,7 @@ async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
               return {
                 id: student.id,
                 name: studentName.get(student.id) ?? "Aluno",
-                phone: student.mobile_phone ? formatMobilePhone(student.mobile_phone) : null,
+                phone: student.mobilePhone ? formatMobilePhone(student.mobilePhone) : null,
                 status: !current ? "free" : current.planId === plan.id ? "this-plan" : "other-plan",
                 otherPlanTitle: current && current.planId !== plan.id ? current.title : null,
               };
@@ -122,7 +110,7 @@ async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
           ) : (
             <ul className="flex flex-col gap-3">
               {assignments.map((assignment, index) => {
-                const name = studentName.get(assignment.student_id) ?? "Aluno";
+                const name = studentName.get(assignment.studentId) ?? "Aluno";
                 const stats = progress[index];
                 return (
                   <li key={assignment.id} className="rounded-2xl border border-border p-4">
@@ -131,18 +119,18 @@ async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
                         {initialsOf(name)}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <Link href={`${STUDENTS_PATH}/${assignment.student_id}`} className="block truncate font-medium text-ink hover:text-primary hover:underline">
+                        <Link href={`${STUDENTS_PATH}/${assignment.studentId}`} className="block truncate font-medium text-ink hover:text-primary hover:underline">
                           {name}
                         </Link>
-                        <p className="text-xs text-muted">Desde {formatDate(assignment.created_at)}</p>
+                        <p className="text-xs text-muted">Desde {formatDate(assignment.createdAt)}</p>
                       </div>
                       <EndAssignmentButton planId={plan.id} assignmentId={assignment.id} studentName={name} />
                     </div>
                     {stats ? (
                       <div className="mt-4 flex flex-col gap-3">
-                        <PlanProgress progress={stats} pendingHref={reviewsHref({ status: "pending", studentId: assignment.student_id })} />
+                        <PlanProgress progress={stats} pendingHref={reviewsHref({ status: "pending", studentId: assignment.studentId })} />
                         <Link
-                          href={reviewsHref({ status: "all", studentId: assignment.student_id })}
+                          href={reviewsHref({ status: "all", studentId: assignment.studentId })}
                           className="self-start rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                         >
                           Ver respostas de {name.split(" ")[0]}
@@ -173,7 +161,7 @@ async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-sm font-medium text-primary">
-                      {formatHours(item.weekly_hours)}/sem
+                      {formatHours(item.weeklyHours)}/sem
                     </span>
                   </li>
                 ))}
@@ -199,7 +187,7 @@ async function PlanDetail({ params, searchParams }: PageProps<"/planos/[id]">) {
                     <p className="text-xs text-muted">
                       {exerciseKindLabel(questionTypes(exercise.questions))}
                       {exercise.questions.length > 1 ? ` · ${questionCountLabel(exercise.questions.length)}` : ""}
-                      {exercise.estimated_hours ? ` · ${formatHours(exercise.estimated_hours)}` : ""}
+                      {exercise.estimatedHours ? ` · ${formatHours(exercise.estimatedHours)}` : ""}
                       {exercise.subjects.length > 0 && ` · ${exercise.subjects.map((subject) => subject.name).join(", ")}`}
                     </p>
                   </li>

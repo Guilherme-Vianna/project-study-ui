@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
 import { PlusIcon } from "@/components/ui/icons";
-import { listPackages } from "@/lib/api/packages";
-import { PACKAGES_PATH } from "@/lib/auth/constants";
-import { requireTeacherAccount } from "@/lib/exercises/teacher-guard";
-import { exerciseCountLabel } from "@/lib/packages/model";
+import { listPackages } from "@/features/packages/server/service";
+import { PACKAGES_PATH } from "@/lib/routes";
+import { requireTeacherAccount } from "@/features/account/server/guards";
+import { exerciseCountLabel } from "@/features/packages/model";
 
 export const metadata: Metadata = {
   title: "Pacotes de exercícios",
@@ -38,12 +38,12 @@ export default function PackagesPage() {
 
 async function PackageList() {
   const account = await requireTeacherAccount();
-  if (!account) return <ApiUnavailable retryHref={PACKAGES_PATH} />;
+  if (!account) return <LoadError retryHref={PACKAGES_PATH} />;
   let packages;
   try {
     packages = await listPackages();
   } catch {
-    return <ApiUnavailable retryHref={PACKAGES_PATH} />;
+    return <LoadError retryHref={PACKAGES_PATH} />;
   }
 
   if (packages.length === 0) {

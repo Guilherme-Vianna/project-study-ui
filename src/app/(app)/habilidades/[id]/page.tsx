@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { SkillGroupEditor } from "@/components/skills/skill-group-editor";
-import { ApiError } from "@/lib/api/client";
-import { getSkillGroup, listSkillGroups } from "@/lib/api/skills";
-import { SKILLS_PATH } from "@/lib/auth/constants";
-import { requireTeacherAccount } from "@/lib/exercises/teacher-guard";
-import { skillGroupToDraft } from "@/lib/skills/from-api";
+import { SkillGroupEditor } from "@/features/skills/components/skill-group-editor";
+import { AppError } from "@/server/errors";
+import { getSkillGroup, listSkillGroups } from "@/features/skills/server/service";
+import { SKILLS_PATH } from "@/lib/routes";
+import { requireTeacherAccount } from "@/features/account/server/guards";
+import { skillGroupToDraft } from "@/features/skills/mappers";
 
 export const metadata: Metadata = {
   title: "Editar grupo de habilidades",
@@ -29,13 +29,13 @@ export default function EditSkillGroupPage({ params }: PageProps<"/habilidades/[
 async function EditSkillGroupForm({ params }: Pick<PageProps<"/habilidades/[id]">, "params">) {
   const [account, { id }] = await Promise.all([requireTeacherAccount(), params]);
   const retry = `${SKILLS_PATH}/${encodeURIComponent(id)}`;
-  if (!account) return <ApiUnavailable retryHref={retry} />;
+  if (!account) return <LoadError retryHref={retry} />;
 
   let data;
   try {
     data = await Promise.all([getSkillGroup(id), listSkillGroups()]);
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 422)) {
+    if (error instanceof AppError && (error.status === 404 || error.status === 422)) {
       return (
         <div className="max-w-xl rounded-3xl border border-border bg-surface p-8">
           <h2 className="text-xl font-semibold text-ink">Grupo não encontrado</h2>
@@ -46,7 +46,7 @@ async function EditSkillGroupForm({ params }: Pick<PageProps<"/habilidades/[id]"
         </div>
       );
     }
-    return <ApiUnavailable retryHref={retry} />;
+    return <LoadError retryHref={retry} />;
   }
   const [group, groups] = data;
   return (

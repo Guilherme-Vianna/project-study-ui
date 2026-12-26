@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { getSessionToken, getSessionUser } from "@/lib/auth/session";
-import { IMAGE_TYPES, IMAGE_UPLOADS_ENABLED, LIMITS } from "@/lib/exercises/model";
+import { IMAGE_UPLOADS_ENABLED, LIMITS } from "@/features/exercises/model";
+import { uploadImage } from "@/features/images/server/service";
+import { AppError } from "@/server/errors";
 
 const messages: Record<number, string> = {
   401: "Sua sessão expirou. Entre de novo.",
@@ -17,31 +18,14 @@ function failure(status: number) {
 
 export async function POST(request: Request) {
   if (!IMAGE_UPLOADS_ENABLED) return failure(503);
-  const token = await getSessionToken();
-  if (!token || !(await getSessionUser())) return failure(401);
-
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
-  if (!(file instanceof File) || file.size === 0) return failure(422);
+  if (!(file instanceof File)) return failure(422);
   if (file.size > LIMITS.imageBytes) return failure(413);
-  if (!IMAGE_TYPES.includes(file.type)) return failure(415);
-
-  const baseUrl = process.env.API_BASE_URL;
-  if (!baseUrl) return failure(503);
-  const upstream = new FormData();
-  upstream.set("file", file, file.name);
-
-  let response: Response;
   try {
-    response = await fetch(`${baseUrl.replace(/\/$/, "")}/api/v1/images`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, accept: "application/json" },
-      body: upstream,
-      cache: "no-store",
-    });
-  } catch {
-    return failure(503);
+    const image = await uploadImage(Buffer.from(await file.arrayBuffer()), file.name);
+    return NextResponse.json({ id: image.id, url: image.url, name: image.originalFilename }, { status: 201 });
+  } catch (error) {
+    return failure(error instanceof AppError ? error.status : 500);
   }
-  if (!response.ok) return failure(response.status);
-  return NextResponse.json(await response.json(), { status: 201 });
 }

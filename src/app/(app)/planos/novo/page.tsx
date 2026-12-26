@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { PlanEditor } from "@/components/plans/plan-editor";
-import { listMyExercises } from "@/lib/api/exercises";
-import { listSkillGroups } from "@/lib/api/skills";
-import { listMySubjects } from "@/lib/api/subjects";
-import { PLANS_PATH } from "@/lib/auth/constants";
-import { requireTeacherAccount } from "@/lib/exercises/teacher-guard";
-import { toSkillGroupOptions } from "@/lib/skills/from-api";
-import { toExerciseOptions, toSubjectOptions } from "@/lib/plans/from-api";
-import { emptyPlanDraft } from "@/lib/plans/model";
+import { PlanEditor } from "@/features/plans/components/plan-editor";
+import { listMyExercises } from "@/features/exercises/server/service";
+import { listSkillGroups } from "@/features/skills/server/service";
+import { listMySubjects } from "@/features/subjects/server/service";
+import { PLANS_PATH } from "@/lib/routes";
+import { requireTeacherAccount } from "@/features/account/server/guards";
+import { toSkillGroupOptions } from "@/features/skills/mappers";
+import { toExerciseOptions, toSubjectOptions } from "@/features/plans/mappers";
+import { emptyPlanDraft } from "@/features/plans/model";
 
 export const metadata: Metadata = {
   title: "Novo plano de estudo",
@@ -34,12 +34,12 @@ export default function NewPlanPage() {
 
 async function NewPlanForm() {
   const account = await requireTeacherAccount();
-  if (!account) return <ApiUnavailable retryHref={`${PLANS_PATH}/novo`} />;
+  if (!account) return <LoadError retryHref={`${PLANS_PATH}/novo`} />;
   let data;
   try {
     data = await Promise.all([listMySubjects(), listMyExercises(), listSkillGroups()]);
   } catch {
-    return <ApiUnavailable retryHref={`${PLANS_PATH}/novo`} />;
+    return <LoadError retryHref={`${PLANS_PATH}/novo`} />;
   }
   const [subjects, exercises, groups] = data;
   return (

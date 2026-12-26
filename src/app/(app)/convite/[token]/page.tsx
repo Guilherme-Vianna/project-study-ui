@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { PageLoading } from "@/components/app/page-loading";
-import { AcceptInviteButton } from "@/components/invites/accept-invite-button";
+import { AcceptInviteButton } from "@/features/enrollments/components/accept-invite-button";
 import { Alert } from "@/components/ui/alert";
-import { ApiError } from "@/lib/api/client";
-import { personName, previewInvite, type InvitePreview } from "@/lib/api/enrollments";
-import { HOME_PATH, STUDENT_SIGNUP_PATH } from "@/lib/auth/constants";
-import { loadCurrentAccount } from "@/lib/auth/current-account";
-import { invitePath } from "@/lib/invites/links";
-import { formatDate } from "@/lib/invites/validity";
-import { initialsOf } from "@/lib/people";
+import { AppError } from "@/server/errors";
+import { previewInvite } from "@/features/enrollments/server/service";
+import { personName, initialsOf } from "@/lib/people";
+import type { InvitePreview } from "@/features/enrollments/types";
+import { HOME_PATH, STUDENT_SIGNUP_PATH } from "@/lib/routes";
+import { loadCurrentAccount } from "@/features/account/server/current-account";
+import { invitePath } from "@/features/enrollments/links";
+import { formatDate } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Convite",
@@ -41,7 +42,7 @@ async function InviteContent({ params, searchParams }: InvitePageProps) {
   try {
     preview = await previewInvite(token);
   } catch (error) {
-    const status = error instanceof ApiError ? error.status : 0;
+    const status = error instanceof AppError ? error.status : 0;
     if (status === 404) {
       return (
         <InviteProblem title="Convite não encontrado">
@@ -90,7 +91,7 @@ async function InviteContent({ params, searchParams }: InvitePageProps) {
       <p className="mt-3 text-muted">
         Ao aceitar, você passa a receber os planos de estudo de quem te convidou e pode acompanhar seu progresso por
         aqui.
-        {preview.expires_at && ` Convite válido até ${formatDate(preview.expires_at)}.`}
+        {preview.expiresAt && ` Convite válido até ${formatDate(preview.expiresAt)}.`}
       </p>
 
       <div className="mt-8 text-left">

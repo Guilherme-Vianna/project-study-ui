@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Spinner } from "@/components/ui/spinner";
-import { LOGIN_PATH, PROFILE_PATH } from "@/lib/auth/constants";
-import { destroyServerSession } from "@/lib/auth/client-session";
-import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
+import { LOGIN_PATH, PROFILE_PATH } from "@/lib/routes";
+import { destroyServerSession } from "@/features/auth/client-session";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/features/auth/firebase-client";
 import { initialsOf } from "@/lib/people";
-import { ACCOUNT_TOUR_TARGET, startTour } from "@/lib/tour/steps";
+import { ACCOUNT_TOUR_TARGET, startTour } from "@/features/tour/steps";
 
 type AccountMenuProps = {
   name: string;

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { DeleteSkillGroupButton } from "@/components/skills/delete-skill-group-button";
+import { DeleteSkillGroupButton } from "@/features/skills/components/delete-skill-group-button";
 import { Alert } from "@/components/ui/alert";
 import { PencilIcon, PlusIcon } from "@/components/ui/icons";
-import { listSkillGroups } from "@/lib/api/skills";
-import { SKILLS_PATH } from "@/lib/auth/constants";
-import { requireTeacherAccount } from "@/lib/exercises/teacher-guard";
+import { listSkillGroups } from "@/features/skills/server/service";
+import { SKILLS_PATH } from "@/lib/routes";
+import { requireTeacherAccount } from "@/features/account/server/guards";
 
 export const metadata: Metadata = {
   title: "Habilidades",
@@ -40,13 +40,13 @@ export default function SkillsPage({ searchParams }: PageProps<"/habilidades">) 
 
 async function SkillsContent({ searchParams }: Pick<PageProps<"/habilidades">, "searchParams">) {
   const [account, params] = await Promise.all([requireTeacherAccount(), searchParams]);
-  if (!account) return <ApiUnavailable retryHref={SKILLS_PATH} />;
+  if (!account) return <LoadError retryHref={SKILLS_PATH} />;
 
   let groups;
   try {
     groups = await listSkillGroups();
   } catch {
-    return <ApiUnavailable retryHref={SKILLS_PATH} />;
+    return <LoadError retryHref={SKILLS_PATH} />;
   }
   groups.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 

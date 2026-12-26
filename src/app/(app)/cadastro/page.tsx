@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
-import { profileOf } from "@/lib/api/account";
+import { LoadError } from "@/components/app/load-error";
+import { profileOf, ROLE_COPY, ROLES, type Role } from "@/features/account/roles";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { HOME_PATH, ONBOARDING_PATH } from "@/lib/auth/constants";
-import { loadCurrentAccount } from "@/lib/auth/current-account";
-import { ROLE_COPY, ROLES, type Role } from "@/lib/profile/roles";
+import { HOME_PATH, ONBOARDING_PATH } from "@/lib/routes";
+import { loadCurrentAccount } from "@/features/account/server/current-account";
 
 export const metadata: Metadata = {
   title: "Escolha seu perfil",
@@ -37,7 +36,7 @@ export default function OnboardingPage() {
 
 async function RoleChoice() {
   const { user, account } = await loadCurrentAccount();
-  if (!account) return <ApiUnavailable retryHref={ONBOARDING_PATH} />;
+  if (!account) return <LoadError retryHref={ONBOARDING_PATH} />;
   if (account.role) redirect(profileOf(account) ? HOME_PATH : ROLE_COPY[account.role].signupPath);
 
   const firstName = (account.name ?? user.name ?? "").split(" ")[0];

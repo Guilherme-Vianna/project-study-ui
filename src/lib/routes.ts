@@ -1,0 +1,38 @@
+export const SESSION_COOKIE = "session";
+export const LOGIN_PATH = "/";
+export const HOME_PATH = "/inicio";
+export const ONBOARDING_PATH = "/cadastro";
+export const TEACHER_SIGNUP_PATH = "/cadastro/professor";
+export const STUDENT_SIGNUP_PATH = "/cadastro/aluno";
+export const PROFILE_PATH = "/perfil";
+export const PROFILE_EDIT_PATH = "/perfil/editar";
+export const STUDENTS_PATH = "/alunos";
+export const SUBJECTS_PATH = "/assuntos";
+export const EXERCISES_PATH = "/exercicios";
+export const PLANS_PATH = "/planos";
+export const PACKAGES_PATH = "/pacotes";
+export const MY_PACKAGES_PATH = "/meus-pacotes";
+export const REVIEWS_PATH = "/correcoes";
+export const SKILLS_PATH = "/habilidades";
+export const MY_PLAN_PATH = "/meu-plano";
+export const PRACTICE_PATH = "/praticar";
+export const MY_SKILLS_PATH = "/minhas-habilidades";
+export const INVITE_PATH = "/convite";
+export const NEXT_PARAM = "next";
+export const PROTECTED_PATHS = [
+  HOME_PATH,
+  ONBOARDING_PATH,
+  PROFILE_PATH,
+  STUDENTS_PATH,
+  SUBJECTS_PATH,
+  EXERCISES_PATH,
+  PLANS_PATH,
+  PACKAGES_PATH,
+  MY_PACKAGES_PATH,
+  REVIEWS_PATH,
+  SKILLS_PATH,
+  MY_PLAN_PATH,
+  PRACTICE_PATH,
+  MY_SKILLS_PATH,
+  INVITE_PATH,
+];

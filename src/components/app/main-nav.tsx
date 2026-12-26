@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { navTourTarget } from "@/lib/tour/steps";
+import { navTourTarget } from "@/features/tour/steps";
 
 export type NavItem = { href: string; label: string };
 

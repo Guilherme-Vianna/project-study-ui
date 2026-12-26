@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { ProfileForm } from "@/components/profile/profile-form";
-import { profileOf } from "@/lib/api/account";
-import { ONBOARDING_PATH, PROFILE_EDIT_PATH, PROFILE_PATH } from "@/lib/auth/constants";
-import { loadCurrentAccount } from "@/lib/auth/current-account";
-import { updateProfileAction } from "@/lib/profile/actions";
-import { filledFields, profileToValues, todayIso } from "@/lib/profile/fields";
-import { ROLE_COPY } from "@/lib/profile/roles";
+import { ProfileForm } from "@/features/account/components/profile-form";
+import { profileOf, ROLE_COPY } from "@/features/account/roles";
+import { ONBOARDING_PATH, PROFILE_EDIT_PATH, PROFILE_PATH } from "@/lib/routes";
+import { loadCurrentAccount } from "@/features/account/server/current-account";
+import { updateProfileAction } from "@/features/account/actions";
+import { filledFields, profileToValues, todayIso } from "@/features/account/fields";
 
 export const metadata: Metadata = {
   title: "Editar perfil",
@@ -35,7 +34,7 @@ export default function EditProfilePage() {
 
 async function EditProfileForm() {
   const { account } = await loadCurrentAccount();
-  if (!account) return <ApiUnavailable retryHref={PROFILE_EDIT_PATH} />;
+  if (!account) return <LoadError retryHref={PROFILE_EDIT_PATH} />;
   const profile = profileOf(account);
   if (!account.role || !profile) redirect(ONBOARDING_PATH);
 

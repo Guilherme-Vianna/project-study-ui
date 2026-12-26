@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageLoading } from "@/components/app/page-loading";
-import { ExercisePractice } from "@/components/practice/exercise-practice";
-import { getPlanExercise, listMyAttempts } from "@/lib/api/attempts";
-import { ApiError } from "@/lib/api/client";
-import { PRACTICE_PATH } from "@/lib/auth/constants";
-import { requireStudentAccount } from "@/lib/auth/student-guard";
+import { ExercisePractice } from "@/features/attempts/components/exercise-practice";
+import { getPlanExercise, listMyAttempts } from "@/features/attempts/server/service";
+import { AppError } from "@/server/errors";
+import { PRACTICE_PATH } from "@/lib/routes";
+import { requireStudentAccount } from "@/features/account/server/guards";
 
 export const metadata: Metadata = {
   title: "Responder exercício",
@@ -24,13 +24,13 @@ export default function PracticeExercisePage({ params }: PageProps<"/praticar/[i
 async function PracticeExercise({ params }: Pick<PageProps<"/praticar/[id]">, "params">) {
   const [account, { id }] = await Promise.all([requireStudentAccount(), params]);
   const href = `${PRACTICE_PATH}/${encodeURIComponent(id)}`;
-  if (!account) return <ApiUnavailable retryHref={href} />;
+  if (!account) return <LoadError retryHref={href} />;
 
   let data;
   try {
     data = await Promise.all([getPlanExercise(id), listMyAttempts(id)]);
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 422)) {
+    if (error instanceof AppError && (error.status === 404 || error.status === 422)) {
       return (
         <div className="max-w-xl rounded-3xl border border-border bg-surface p-8">
           <h1 className="text-xl font-semibold text-ink">Exercício não encontrado</h1>
@@ -41,7 +41,7 @@ async function PracticeExercise({ params }: Pick<PageProps<"/praticar/[id]">, "p
         </div>
       );
     }
-    return <ApiUnavailable retryHref={href} />;
+    return <LoadError retryHref={href} />;
   }
   const [entry, attempts] = data;
   return <ExercisePractice entry={entry} attempts={attempts} back={{ href: PRACTICE_PATH, label: "Exercícios" }} />;

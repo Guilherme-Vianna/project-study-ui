@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { CorrectnessBadge, ReviewBadge } from "@/components/attempts/attempt-parts";
-import { ReviewFilters } from "@/components/attempts/review-filters";
-import { listAttempts, type Attempt } from "@/lib/api/attempts";
-import { listMyStudents, personName } from "@/lib/api/enrollments";
-import { listMyExercises } from "@/lib/api/exercises";
-import { REVIEWS_PATH } from "@/lib/auth/constants";
-import { reviewsHref, statusFromParam } from "@/lib/attempts/model";
-import { formatHours } from "@/lib/exercises/model";
-import { requireTeacherAccount } from "@/lib/exercises/teacher-guard";
-import { formatDateTime } from "@/lib/invites/validity";
-import { initialsOf } from "@/lib/people";
+import { CorrectnessBadge, ReviewBadge } from "@/features/attempts/components/attempt-parts";
+import { ReviewFilters } from "@/features/attempts/components/review-filters";
+import { listAttempts } from "@/features/attempts/server/service";
+import type { Attempt } from "@/features/attempts/types";
+import { listMyStudents } from "@/features/enrollments/server/service";
+import { personName, initialsOf } from "@/lib/people";
+import { listMyExercises } from "@/features/exercises/server/service";
+import { REVIEWS_PATH } from "@/lib/routes";
+import { reviewsHref, statusFromParam } from "@/features/attempts/model";
+import { formatHours } from "@/features/exercises/model";
+import { requireTeacherAccount } from "@/features/account/server/guards";
+import { formatDateTime } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Correções",
@@ -42,7 +43,7 @@ function param(value: string | string[] | undefined) {
 
 async function ReviewsContent({ searchParams }: Pick<PageProps<"/correcoes">, "searchParams">) {
   const [account, params] = await Promise.all([requireTeacherAccount(), searchParams]);
-  if (!account) return <ApiUnavailable retryHref={REVIEWS_PATH} />;
+  if (!account) return <LoadError retryHref={REVIEWS_PATH} />;
 
   const status = statusFromParam(params.status);
   const studentId = param(params.aluno);
@@ -55,14 +56,14 @@ async function ReviewsContent({ searchParams }: Pick<PageProps<"/correcoes">, "s
   try {
     data = await Promise.all([
       listAttempts(
-        { review_status: status === "all" ? undefined : status, student_id: studentId || undefined, exercise_id: exerciseId || undefined, package_id: packageId || undefined },
+        { reviewStatus: status === "all" ? undefined : status, studentId: studentId || undefined, exerciseId: exerciseId || undefined, packageId: packageId || undefined },
         { offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE },
       ),
       listMyStudents(),
       listMyExercises(),
     ]);
   } catch {
-    return <ApiUnavailable retryHref={retry} />;
+    return <LoadError retryHref={retry} />;
   }
   const [result, students, exercises] = data;
   const studentNames = new Map(students.map((student) => [student.id, personName(student) || "Aluno sem nome"]));
@@ -108,8 +109,8 @@ async function ReviewsContent({ searchParams }: Pick<PageProps<"/correcoes">, "s
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-3xl border border-border bg-surface">
           {result.items.map((attempt) => {
-            const name = studentNames.get(attempt.student_id) ?? "Ex-aluno";
-            const exercise = exerciseById.get(attempt.exercise_id);
+            const name = studentNames.get(attempt.studentId) ?? "Ex-aluno";
+            const exercise = exerciseById.get(attempt.exerciseId);
             return (
               <li key={attempt.id}>
                 <Link
@@ -122,13 +123,13 @@ async function ReviewsContent({ searchParams }: Pick<PageProps<"/correcoes">, "s
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-ink">{exercise?.title ?? "Exercício excluído"}</p>
                     <p className="text-sm text-muted">
-                      {name}{attempt.package_id ? " · Pacote" : ""} · {formatDateTime(attempt.submitted_at)} · {formatHours(attempt.hours)}
+                      {name}{attempt.packageId ? " · Pacote" : ""} · {formatDateTime(attempt.submittedAt)} · {formatHours(attempt.hours)}
                     </p>
                     {firstText(attempt) && <p className="mt-1 line-clamp-1 text-sm text-ink/70">{firstText(attempt)}</p>}
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    <CorrectnessBadge isCorrect={attempt.is_correct} />
-                    <ReviewBadge status={attempt.review_status} />
+                    <CorrectnessBadge isCorrect={attempt.isCorrect} />
+                    <ReviewBadge status={attempt.reviewStatus} />
                   </div>
                 </Link>
               </li>
@@ -163,5 +164,5 @@ async function ReviewsContent({ searchParams }: Pick<PageProps<"/correcoes">, "s
 }
 
 function firstText(attempt: Attempt) {
-  return attempt.answers.find((answer) => answer.answer_text)?.answer_text ?? null;
+  return attempt.answers.find((answer) => answer.answerText)?.answerText ?? null;
 }

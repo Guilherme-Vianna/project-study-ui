@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { DeletePackageButton } from "@/components/packages/delete-package-button";
-import { PackageNotFound } from "@/components/packages/package-not-found";
-import { PackageReleasePanel } from "@/components/packages/package-release-panel";
+import { DeletePackageButton } from "@/features/packages/components/delete-package-button";
+import { PackageNotFound } from "@/features/packages/components/package-not-found";
+import { PackageReleasePanel } from "@/features/packages/components/package-release-panel";
 import { Alert } from "@/components/ui/alert";
 import { PencilIcon } from "@/components/ui/icons";
-import { ApiError } from "@/lib/api/client";
-import { listMyStudents, personName } from "@/lib/api/enrollments";
-import { getPackage } from "@/lib/api/packages";
-import { reviewsHref } from "@/lib/attempts/model";
-import { EXERCISES_PATH, PACKAGES_PATH } from "@/lib/auth/constants";
-import { requireTeacherAccount } from "@/lib/exercises/teacher-guard";
-import { formatHours, questionCountLabel } from "@/lib/exercises/model";
-import { formatDate } from "@/lib/invites/validity";
-import { exerciseCountLabel } from "@/lib/packages/model";
+import { AppError } from "@/server/errors";
+import { listMyStudents } from "@/features/enrollments/server/service";
+import { personName } from "@/lib/people";
+import { getPackage } from "@/features/packages/server/service";
+import { reviewsHref } from "@/features/attempts/model";
+import { EXERCISES_PATH, PACKAGES_PATH } from "@/lib/routes";
+import { requireTeacherAccount } from "@/features/account/server/guards";
+import { formatHours, questionCountLabel } from "@/features/exercises/model";
+import { formatDate } from "@/lib/dates";
+import { exerciseCountLabel } from "@/features/packages/model";
 
 export const metadata: Metadata = {
   title: "Pacote de exercícios",
@@ -34,16 +35,16 @@ export default function PackagePage({ params, searchParams }: PageProps<"/pacote
 async function PackageDetail({ params, searchParams }: Pick<PageProps<"/pacotes/[id]">, "params" | "searchParams">) {
   const [account, { id }, query] = await Promise.all([requireTeacherAccount(), params, searchParams]);
   const href = `${PACKAGES_PATH}/${encodeURIComponent(id)}`;
-  if (!account) return <ApiUnavailable retryHref={href} />;
+  if (!account) return <LoadError retryHref={href} />;
   let data;
   try {
     data = await Promise.all([getPackage(id), listMyStudents()]);
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 422)) return <PackageNotFound />;
-    return <ApiUnavailable retryHref={href} />;
+    if (error instanceof AppError && (error.status === 404 || error.status === 422)) return <PackageNotFound />;
+    return <LoadError retryHref={href} />;
   }
   const [item, students] = data;
-  const releasedAt = new Map(item.releases.map((release) => [release.student_id, release.released_at]));
+  const releasedAt = new Map(item.releases.map((release) => [release.studentId, release.releasedAt]));
   const releaseStudents = students.map((student) => {
     const released = releasedAt.get(student.id);
     return { id: student.id, name: personName(student) || "Aluno sem nome", releasedLabel: released ? formatDate(released) : null };
@@ -92,8 +93,8 @@ async function PackageDetail({ params, searchParams }: Pick<PageProps<"/pacotes/
                       {exercise.title}
                     </Link>
                     <p className="text-xs text-muted">
-                      {questionCountLabel(exercise.question_count)}
-                      {exercise.estimated_hours ? ` · ${formatHours(exercise.estimated_hours)}` : ""}
+                      {questionCountLabel(exercise.questionCount)}
+                      {exercise.estimatedHours ? ` · ${formatHours(exercise.estimatedHours)}` : ""}
                       {exercise.subjects.length > 0 && ` · ${exercise.subjects.map((subject) => subject.name).join(", ")}`}
                     </p>
                   </div>

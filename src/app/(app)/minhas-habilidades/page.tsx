@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { listMySkills, type StudentSkill } from "@/lib/api/skills";
-import { MY_SKILLS_PATH } from "@/lib/auth/constants";
-import { requireStudentAccount } from "@/lib/auth/student-guard";
-import { formatDate } from "@/lib/invites/validity";
+import { listMySkills } from "@/features/skills/server/service";
+import type { StudentSkill } from "@/features/skills/types";
+import { MY_SKILLS_PATH } from "@/lib/routes";
+import { requireStudentAccount } from "@/features/account/server/guards";
+import { formatDate } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Minhas habilidades",
@@ -28,13 +29,13 @@ export default function MySkillsPage() {
 
 async function MySkills() {
   const account = await requireStudentAccount();
-  if (!account) return <ApiUnavailable retryHref={MY_SKILLS_PATH} />;
+  if (!account) return <LoadError retryHref={MY_SKILLS_PATH} />;
 
   let skills;
   try {
     skills = await listMySkills();
   } catch {
-    return <ApiUnavailable retryHref={MY_SKILLS_PATH} />;
+    return <LoadError retryHref={MY_SKILLS_PATH} />;
   }
 
   if (skills.length === 0) {
@@ -73,7 +74,7 @@ async function MySkills() {
                   <LevelSteps position={item.level.position} />
                   {item.level.description && <p className="text-sm text-muted">{item.level.description}</p>}
                   {item.notes && <p className="whitespace-pre-wrap rounded-xl bg-canvas p-3 text-sm text-ink">{item.notes}</p>}
-                  <p className="text-xs text-muted">Atualizado em {formatDate(item.updated_at)}</p>
+                  <p className="text-xs text-muted">Atualizado em {formatDate(item.updatedAt)}</p>
                 </li>
               ))}
           </ul>

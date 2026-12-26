@@ -1,5 +1,5 @@
 import { AppHeader } from "@/components/app/app-header";
-import { SessionRefresher } from "@/components/auth/session-refresher";
+import { SessionRefresher } from "@/features/auth/components/session-refresher";
 
 export default function AuthenticatedLayout({ children }: LayoutProps<"/">) {
   return (

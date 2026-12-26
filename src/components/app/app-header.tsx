@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { SignOutButton } from "@/components/auth/sign-out-button";
+import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { Logo } from "@/components/brand/logo";
-import { profileOf } from "@/lib/api/account";
+import { profileOf, ROLE_COPY, type Role } from "@/features/account/roles";
 import {
   EXERCISES_PATH,
   HOME_PATH,
@@ -16,12 +16,11 @@ import {
   SKILLS_PATH,
   STUDENTS_PATH,
   SUBJECTS_PATH,
-} from "@/lib/auth/constants";
-import { loadCurrentAccount } from "@/lib/auth/current-account";
-import { ROLE_COPY, type Role } from "@/lib/profile/roles";
+} from "@/lib/routes";
+import { loadCurrentAccount } from "@/features/account/server/current-account";
 import { AccountMenu } from "./account-menu";
 import { MainNav, type NavItem } from "./main-nav";
-import { ProductTour } from "./product-tour";
+import { ProductTour } from "@/features/tour/components/product-tour";
 
 const navigation: Record<Role, NavItem[]> = {
   teacher: [
@@ -81,7 +80,7 @@ async function HeaderAccount() {
   if (!account) return <SignOutButton />;
 
   const profile = profileOf(account);
-  const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(" ");
+  const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ");
   const name = fullName || account.name || user.name || account.email || "Sua conta";
 
   return (

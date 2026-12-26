@@ -2,21 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { PlanProgress } from "@/components/plans/plan-progress";
-import { CompleteProfileCard } from "@/components/profile/complete-profile-card";
+import { PlanProgress } from "@/features/plans/components/plan-progress";
+import { CompleteProfileCard } from "@/features/account/components/complete-profile-card";
 import { Alert } from "@/components/ui/alert";
 import { BooksIcon, CalendarIcon, ClipboardIcon, UsersIcon } from "@/components/ui/icons";
-import { profileOf } from "@/lib/api/account";
-import { listAttempts } from "@/lib/api/attempts";
-import { ApiError } from "@/lib/api/client";
-import { listMyInvites, listMyStudents, listMyTeachers, personName } from "@/lib/api/enrollments";
-import { listMyExercises } from "@/lib/api/exercises";
-import { getMyProgress, getMyStudyPlan, listMyPlans } from "@/lib/api/plans";
-import { listSkillGroups } from "@/lib/api/skills";
-import { listMySubjects } from "@/lib/api/subjects";
+import { profileOf, isRole, ROLE_COPY } from "@/features/account/roles";
+import { listAttempts } from "@/features/attempts/server/service";
+import { AppError } from "@/server/errors";
+import { listMyInvites, listMyStudents, listMyTeachers } from "@/features/enrollments/server/service";
+import { personName, initialsOf } from "@/lib/people";
+import { listMyExercises } from "@/features/exercises/server/service";
+import { getMyProgress, getMyStudyPlan, listMyPlans } from "@/features/plans/server/service";
+import { listSkillGroups } from "@/features/skills/server/service";
+import { listMySubjects } from "@/features/subjects/server/service";
 import {
   EXERCISES_PATH,
   HOME_PATH,
@@ -28,10 +29,8 @@ import {
   SKILLS_PATH,
   STUDENTS_PATH,
   SUBJECTS_PATH,
-} from "@/lib/auth/constants";
-import { loadCurrentAccount } from "@/lib/auth/current-account";
-import { initialsOf } from "@/lib/people";
-import { isRole, ROLE_COPY } from "@/lib/profile/roles";
+} from "@/lib/routes";
+import { loadCurrentAccount } from "@/features/account/server/current-account";
 
 export const metadata: Metadata = {
   title: "Início",
@@ -49,12 +48,12 @@ export default function HomePage({ searchParams }: { searchParams: SearchParams 
 
 async function Home({ searchParams }: { searchParams: SearchParams }) {
   const [{ user, account }, params] = await Promise.all([loadCurrentAccount(), searchParams]);
-  if (!account) return <ApiUnavailable retryHref={HOME_PATH} />;
+  if (!account) return <LoadError retryHref={HOME_PATH} />;
   const profile = profileOf(account);
   if (!account.role || !profile) redirect(ONBOARDING_PATH);
 
   const welcome = params["bem-vindo"];
-  const firstName = profile.first_name ?? (account.name ?? user.name ?? "").split(" ")[0];
+  const firstName = profile.firstName ?? (account.name ?? user.name ?? "").split(" ")[0];
 
   return (
     <div className="space-y-6">
@@ -118,14 +117,14 @@ async function TeacherOverview() {
       listMySubjects(),
       listMyExercises(),
       listMyPlans(),
-      listAttempts({ review_status: "pending" }, { limit: 1 }),
+      listAttempts({ reviewStatus: "pending" }, { limit: 1 }),
       listSkillGroups(),
     ]);
   } catch {
-    return <ApiUnavailable retryHref={HOME_PATH} />;
+    return <LoadError retryHref={HOME_PATH} />;
   }
   const [students, invites, subjects, exercises, plans, pending, skillGroups] = data;
-  const activeInvites = invites.filter((invite) => invite.is_active).length;
+  const activeInvites = invites.filter((invite) => invite.isActive).length;
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -204,7 +203,7 @@ async function loadStudentPlan() {
     const [plan, progress] = await Promise.all([getMyStudyPlan(), getMyProgress()]);
     return { plan, progress };
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
+    if (error instanceof AppError && error.status === 404) return null;
     throw error;
   }
 }
@@ -214,7 +213,7 @@ async function StudentOverview() {
   try {
     data = await Promise.all([listMyTeachers(), loadStudentPlan()]);
   } catch {
-    return <ApiUnavailable retryHref={HOME_PATH} />;
+    return <LoadError retryHref={HOME_PATH} />;
   }
   const [teachers, current] = data;
 

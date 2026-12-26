@@ -1,25 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { CorrectnessBadge, ReviewBadge } from "@/components/attempts/attempt-parts";
-import { PlanProgress } from "@/components/plans/plan-progress";
-import { StudentSkillsPanel, type Assessment } from "@/components/skills/student-skills-panel";
+import { CorrectnessBadge, ReviewBadge } from "@/features/attempts/components/attempt-parts";
+import { PlanProgress } from "@/features/plans/components/plan-progress";
+import { StudentSkillsPanel, type Assessment } from "@/features/skills/components/student-skills-panel";
 import { BooksIcon, CalendarIcon, ClipboardIcon } from "@/components/ui/icons";
-import { listAttempts } from "@/lib/api/attempts";
-import { ApiError } from "@/lib/api/client";
-import { listMyStudents, personName } from "@/lib/api/enrollments";
-import { listMyExercises } from "@/lib/api/exercises";
-import { getAssignmentProgress, listActiveAssignments, listMyPlans } from "@/lib/api/plans";
-import { listSkillGroups, listStudentSkills } from "@/lib/api/skills";
-import { PLANS_PATH, REVIEWS_PATH, STUDENTS_PATH } from "@/lib/auth/constants";
-import { reviewsHref } from "@/lib/attempts/model";
-import { formatHours } from "@/lib/exercises/model";
-import { requireTeacherAccount } from "@/lib/exercises/teacher-guard";
-import { formatDate, formatDateTime } from "@/lib/invites/validity";
-import { formatMobilePhone } from "@/lib/profile/fields";
+import { listAttempts } from "@/features/attempts/server/service";
+import { AppError } from "@/server/errors";
+import { listMyStudents } from "@/features/enrollments/server/service";
+import { personName } from "@/lib/people";
+import { listMyExercises } from "@/features/exercises/server/service";
+import { getAssignmentProgress, listActiveAssignments, listMyPlans } from "@/features/plans/server/service";
+import { listSkillGroups, listStudentSkills } from "@/features/skills/server/service";
+import { PLANS_PATH, REVIEWS_PATH, STUDENTS_PATH } from "@/lib/routes";
+import { reviewsHref } from "@/features/attempts/model";
+import { formatHours } from "@/features/exercises/model";
+import { requireTeacherAccount } from "@/features/account/server/guards";
+import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatMobilePhone } from "@/features/account/fields";
 
 export const metadata: Metadata = {
   title: "Aluno",
@@ -50,13 +51,13 @@ const byPosition = <T extends { position: number }>(items: T[]) => [...items].so
 async function StudentDetail({ params }: Pick<PageProps<"/alunos/[id]">, "params">) {
   const [account, { id }] = await Promise.all([requireTeacherAccount(), params]);
   const href = `${STUDENTS_PATH}/${encodeURIComponent(id)}`;
-  if (!account) return <ApiUnavailable retryHref={href} />;
+  if (!account) return <LoadError retryHref={href} />;
 
   let data;
   try {
     data = await Promise.all([listMyStudents(), listSkillGroups(), listMyPlans(), listMyExercises()]);
   } catch {
-    return <ApiUnavailable retryHref={href} />;
+    return <LoadError retryHref={href} />;
   }
   const [students, groups, plans, exercises] = data;
   const student = students.find((item) => item.id === id);
@@ -64,25 +65,25 @@ async function StudentDetail({ params }: Pick<PageProps<"/alunos/[id]">, "params
 
   let details;
   try {
-    const [skills, attempts, planAssignments] = await Promise.all([
+    const [skills, attempts, assignments] = await Promise.all([
       listStudentSkills(id),
-      listAttempts({ student_id: id }, { limit: 8 }),
-      Promise.all(plans.map(async (plan) => ({ plan, assignments: await listActiveAssignments(plan.id) }))),
+      listAttempts({ studentId: id }, { limit: 8 }),
+      listActiveAssignments(),
     ]);
-    const active = planAssignments.flatMap(({ plan, assignments }) =>
-      assignments.filter((assignment) => assignment.student_id === id).map((assignment) => ({ plan, assignment })),
-    )[0];
+    const assignment = assignments.find((item) => item.studentId === id);
+    const plan = plans.find((item) => item.id === assignment?.planId);
+    const active = assignment && plan ? { plan, assignment } : null;
     const progress = active ? await getAssignmentProgress(active.plan.id, active.assignment.id).catch(() => null) : null;
     details = { skills, attempts, active, progress };
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return <NotFound />;
-    return <ApiUnavailable retryHref={href} />;
+    if (error instanceof AppError && error.status === 404) return <NotFound />;
+    return <LoadError retryHref={href} />;
   }
   const { skills, attempts, active, progress } = details;
   const name = personName(student) || "Aluno sem nome";
   const exerciseTitle = new Map(exercises.map((exercise) => [exercise.id, exercise.title]));
   const assessments: Record<string, Assessment> = Object.fromEntries(
-    skills.map((item) => [item.skill.id, { levelId: item.level.id, notes: item.notes ?? "", updatedLabel: formatDate(item.updated_at) }]),
+    skills.map((item) => [item.skill.id, { levelId: item.level.id, notes: item.notes ?? "", updatedLabel: formatDate(item.updatedAt) }]),
   );
 
   return (
@@ -91,7 +92,7 @@ async function StudentDetail({ params }: Pick<PageProps<"/alunos/[id]">, "params
         back={{ href: STUDENTS_PATH, label: "Alunos" }}
         eyebrow="Aluno"
         title={name}
-        description={student.mobile_phone ? formatMobilePhone(student.mobile_phone) : undefined}
+        description={student.mobilePhone ? formatMobilePhone(student.mobilePhone) : undefined}
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
@@ -121,7 +122,7 @@ async function StudentDetail({ params }: Pick<PageProps<"/alunos/[id]">, "params
                     {active.plan.title}
                   </Link>
                   <p className="text-xs text-muted">
-                    Desde {formatDate(active.assignment.created_at)} · meta de {formatHours(active.plan.required_weekly_hours)} por semana
+                    Desde {formatDate(active.assignment.createdAt)} · meta de {formatHours(active.plan.requiredWeeklyHours)} por semana
                   </p>
                 </div>
                 {progress ? (
@@ -148,12 +149,12 @@ async function StudentDetail({ params }: Pick<PageProps<"/alunos/[id]">, "params
                 {attempts.items.map((attempt) => (
                   <li key={attempt.id} className="py-2.5">
                     <Link href={`${REVIEWS_PATH}/${attempt.id}`} className="font-medium text-ink hover:text-primary hover:underline">
-                      {exerciseTitle.get(attempt.exercise_id) ?? "Exercício excluído"}
+                      {exerciseTitle.get(attempt.exerciseId) ?? "Exercício excluído"}
                     </Link>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                      <span>{formatDateTime(attempt.submitted_at)}</span>
-                      <CorrectnessBadge isCorrect={attempt.is_correct} />
-                      <ReviewBadge status={attempt.review_status} />
+                      <span>{formatDateTime(attempt.submittedAt)}</span>
+                      <CorrectnessBadge isCorrect={attempt.isCorrect} />
+                      <ReviewBadge status={attempt.reviewStatus} />
                     </div>
                   </li>
                 ))}

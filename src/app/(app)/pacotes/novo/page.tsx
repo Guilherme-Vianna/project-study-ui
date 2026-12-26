@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { PackageEditor } from "@/components/packages/package-editor";
-import { listMyExercises } from "@/lib/api/exercises";
-import { PACKAGES_PATH } from "@/lib/auth/constants";
-import { requireTeacherAccount } from "@/lib/exercises/teacher-guard";
-import { toPackageExerciseOptions } from "@/lib/packages/from-api";
-import { emptyPackageDraft } from "@/lib/packages/model";
+import { PackageEditor } from "@/features/packages/components/package-editor";
+import { listMyExercises } from "@/features/exercises/server/service";
+import { PACKAGES_PATH } from "@/lib/routes";
+import { requireTeacherAccount } from "@/features/account/server/guards";
+import { toPackageExerciseOptions } from "@/features/packages/mappers";
+import { emptyPackageDraft } from "@/features/packages/model";
 
 export const metadata: Metadata = {
   title: "Novo pacote",
@@ -31,12 +31,12 @@ export default function NewPackagePage() {
 
 async function NewPackageForm() {
   const account = await requireTeacherAccount();
-  if (!account) return <ApiUnavailable retryHref={`${PACKAGES_PATH}/novo`} />;
+  if (!account) return <LoadError retryHref={`${PACKAGES_PATH}/novo`} />;
   let exercises;
   try {
     exercises = await listMyExercises();
   } catch {
-    return <ApiUnavailable retryHref={`${PACKAGES_PATH}/novo`} />;
+    return <LoadError retryHref={`${PACKAGES_PATH}/novo`} />;
   }
   return (
     <PackageEditor

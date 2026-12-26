@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { AttemptAnswers, Chips, CorrectnessBadge, ExerciseStatement, ReviewBadge } from "@/components/attempts/attempt-parts";
-import { ReviewForm } from "@/components/attempts/review-form";
-import { getAttempt, listAttempts } from "@/lib/api/attempts";
-import { ApiError } from "@/lib/api/client";
-import { listMyStudents, personName } from "@/lib/api/enrollments";
-import { getExercise } from "@/lib/api/exercises";
-import { EXERCISES_PATH, REVIEWS_PATH, STUDENTS_PATH } from "@/lib/auth/constants";
-import { reviewsHref } from "@/lib/attempts/model";
-import { formatHours } from "@/lib/exercises/model";
-import { requireTeacherAccount } from "@/lib/exercises/teacher-guard";
-import { formatDateTime } from "@/lib/invites/validity";
+import { AttemptAnswers, Chips, CorrectnessBadge, ExerciseStatement, ReviewBadge } from "@/features/attempts/components/attempt-parts";
+import { ReviewForm } from "@/features/attempts/components/review-form";
+import { getAttempt, listAttempts } from "@/features/attempts/server/service";
+import { AppError } from "@/server/errors";
+import { listMyStudents } from "@/features/enrollments/server/service";
+import { personName } from "@/lib/people";
+import { getExercise } from "@/features/exercises/server/service";
+import { EXERCISES_PATH, REVIEWS_PATH, STUDENTS_PATH } from "@/lib/routes";
+import { reviewsHref } from "@/features/attempts/model";
+import { formatHours } from "@/features/exercises/model";
+import { requireTeacherAccount } from "@/features/account/server/guards";
+import { formatDateTime } from "@/lib/dates";
 
 export const metadata: Metadata = {
   title: "Corrigir resposta",
@@ -43,31 +44,31 @@ function NotFound() {
 async function ReviewDetail({ params }: Pick<PageProps<"/correcoes/[id]">, "params">) {
   const [account, { id }] = await Promise.all([requireTeacherAccount(), params]);
   const href = `${REVIEWS_PATH}/${encodeURIComponent(id)}`;
-  if (!account) return <ApiUnavailable retryHref={href} />;
+  if (!account) return <LoadError retryHref={href} />;
 
   let attempt;
   try {
     attempt = await getAttempt(id);
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 422)) return <NotFound />;
-    return <ApiUnavailable retryHref={href} />;
+    if (error instanceof AppError && (error.status === 404 || error.status === 422)) return <NotFound />;
+    return <LoadError retryHref={href} />;
   }
 
   let data;
   try {
     data = await Promise.all([
-      getExercise(attempt.exercise_id).catch((error) => {
-        if (error instanceof ApiError && error.status === 404) return null;
+      getExercise(attempt.exerciseId).catch((error) => {
+        if (error instanceof AppError && error.status === 404) return null;
         throw error;
       }),
       listMyStudents(),
-      listAttempts({ review_status: "pending" }, { limit: 2 }),
+      listAttempts({ reviewStatus: "pending" }, { limit: 2 }),
     ]);
   } catch {
-    return <ApiUnavailable retryHref={href} />;
+    return <LoadError retryHref={href} />;
   }
   const [exercise, students, pending] = data;
-  const student = students.find((item) => item.id === attempt.student_id);
+  const student = students.find((item) => item.id === attempt.studentId);
   const name = student ? personName(student) || "Aluno sem nome" : "Ex-aluno";
   const nextPending = pending.items.find((item) => item.id !== attempt.id);
 
@@ -96,12 +97,12 @@ async function ReviewDetail({ params }: Pick<PageProps<"/correcoes/[id]">, "para
               <h2 id="answer-title" className="mr-auto text-lg font-semibold text-ink">
                 Resposta do aluno
               </h2>
-              <CorrectnessBadge isCorrect={attempt.is_correct} />
-              <ReviewBadge status={attempt.review_status} />
+              <CorrectnessBadge isCorrect={attempt.isCorrect} />
+              <ReviewBadge status={attempt.reviewStatus} />
             </div>
             <p className="text-sm text-muted">
-              Enviada em {formatDateTime(attempt.submitted_at)} · {formatHours(attempt.hours)} de estudo
-              {attempt.package_id ? " · Pacote de exercícios" : ""}
+              Enviada em {formatDateTime(attempt.submittedAt)} · {formatHours(attempt.hours)} de estudo
+              {attempt.packageId ? " · Pacote de exercícios" : ""}
             </p>
             {exercise ? (
               <AttemptAnswers questions={exercise.questions} answers={attempt.answers} showExpected />
@@ -130,8 +131,8 @@ async function ReviewDetail({ params }: Pick<PageProps<"/correcoes/[id]">, "para
           <h2 id="review-title" className="text-lg font-semibold text-ink">
             Sua correção
           </h2>
-          {attempt.reviewed_at && <p className="-mt-2 text-sm text-muted">Última correção em {formatDateTime(attempt.reviewed_at)}</p>}
-          <ReviewForm attemptId={attempt.id} status={attempt.review_status} feedback={attempt.feedback} />
+          {attempt.reviewedAt && <p className="-mt-2 text-sm text-muted">Última correção em {formatDateTime(attempt.reviewedAt)}</p>}
+          <ReviewForm attemptId={attempt.id} status={attempt.reviewStatus} feedback={attempt.feedback} />
           <div className="flex flex-col gap-1 border-t border-border pt-4 text-sm">
             {student && (
               <Link href={`${STUDENTS_PATH}/${student.id}`} className="font-medium text-primary underline-offset-4 hover:underline">
@@ -139,7 +140,7 @@ async function ReviewDetail({ params }: Pick<PageProps<"/correcoes/[id]">, "para
               </Link>
             )}
             <Link
-              href={reviewsHref({ status: "all", studentId: attempt.student_id, exerciseId: attempt.exercise_id })}
+              href={reviewsHref({ status: "all", studentId: attempt.studentId, exerciseId: attempt.exerciseId })}
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Outras respostas deste aluno neste exercício

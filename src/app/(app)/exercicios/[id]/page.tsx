@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { ExerciseEditor } from "@/components/exercises/exercise-editor";
-import { ApiError } from "@/lib/api/client";
-import { getExercise } from "@/lib/api/exercises";
-import { listSkillGroups } from "@/lib/api/skills";
-import { listMySubjects } from "@/lib/api/subjects";
-import { EXERCISES_PATH } from "@/lib/auth/constants";
-import { draftFromExercise } from "@/lib/exercises/from-api";
-import { requireTeacherAccount } from "@/lib/exercises/teacher-guard";
-import { toSkillGroupOptions } from "@/lib/skills/from-api";
+import { ExerciseEditor } from "@/features/exercises/components/exercise-editor";
+import { AppError } from "@/server/errors";
+import { getExercise } from "@/features/exercises/server/service";
+import { listSkillGroups } from "@/features/skills/server/service";
+import { listMySubjects } from "@/features/subjects/server/service";
+import { EXERCISES_PATH } from "@/lib/routes";
+import { draftFromExercise } from "@/features/exercises/mappers";
+import { requireTeacherAccount } from "@/features/account/server/guards";
+import { toSkillGroupOptions } from "@/features/skills/mappers";
 
 export const metadata: Metadata = {
   title: "Editar exercício",
@@ -32,13 +32,13 @@ export default function EditExercisePage({ params }: PageProps<"/exercicios/[id]
 async function EditExerciseForm({ params }: Pick<PageProps<"/exercicios/[id]">, "params">) {
   const [account, { id }] = await Promise.all([requireTeacherAccount(), params]);
   const retry = `${EXERCISES_PATH}/${encodeURIComponent(id)}`;
-  if (!account) return <ApiUnavailable retryHref={retry} />;
+  if (!account) return <LoadError retryHref={retry} />;
 
   let data;
   try {
     data = await Promise.all([getExercise(id), listMySubjects(), listSkillGroups()]);
   } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 422)) {
+    if (error instanceof AppError && (error.status === 404 || error.status === 422)) {
       return (
         <div className="max-w-xl rounded-3xl border border-border bg-surface p-8">
           <h2 className="text-xl font-semibold text-ink">Exercício não encontrado</h2>
@@ -49,7 +49,7 @@ async function EditExerciseForm({ params }: Pick<PageProps<"/exercicios/[id]">, 
         </div>
       );
     }
-    return <ApiUnavailable retryHref={retry} />;
+    return <LoadError retryHref={retry} />;
   }
   const [exercise, subjects, groups] = data;
   return (

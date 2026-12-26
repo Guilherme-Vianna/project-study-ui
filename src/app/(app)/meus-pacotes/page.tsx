@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { listMyPackages } from "@/lib/api/packages";
-import { MY_PACKAGES_PATH } from "@/lib/auth/constants";
-import { requireStudentAccount } from "@/lib/auth/student-guard";
-import { formatDate } from "@/lib/invites/validity";
-import { exerciseCountLabel } from "@/lib/packages/model";
+import { listMyPackages } from "@/features/packages/server/service";
+import { MY_PACKAGES_PATH } from "@/lib/routes";
+import { requireStudentAccount } from "@/features/account/server/guards";
+import { formatDate } from "@/lib/dates";
+import { exerciseCountLabel } from "@/features/packages/model";
 
 export const metadata: Metadata = {
   title: "Pacotes de exercícios",
@@ -30,12 +30,12 @@ export default function MyPackagesPage() {
 
 async function MyPackages() {
   const account = await requireStudentAccount();
-  if (!account) return <ApiUnavailable retryHref={MY_PACKAGES_PATH} />;
+  if (!account) return <LoadError retryHref={MY_PACKAGES_PATH} />;
   let packages;
   try {
     packages = await listMyPackages();
   } catch {
-    return <ApiUnavailable retryHref={MY_PACKAGES_PATH} />;
+    return <LoadError retryHref={MY_PACKAGES_PATH} />;
   }
 
   if (packages.length === 0) {
@@ -50,8 +50,8 @@ async function MyPackages() {
   return (
     <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {packages.map((item) => {
-        const done = item.exercise_count > 0 && item.attempted_exercises >= item.exercise_count;
-        const percent = item.exercise_count ? Math.round((item.attempted_exercises / item.exercise_count) * 100) : 0;
+        const done = item.exerciseCount > 0 && item.attemptedExercises >= item.exerciseCount;
+        const percent = item.exerciseCount ? Math.round((item.attemptedExercises / item.exerciseCount) * 100) : 0;
         return (
           <li key={item.id}>
             <Link
@@ -59,11 +59,11 @@ async function MyPackages() {
               className="flex h-full flex-col gap-3 rounded-3xl border border-border bg-surface p-5 transition hover:border-primary hover:shadow-lg hover:shadow-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="rounded-full border border-border bg-canvas px-2.5 py-0.5 text-ink">{exerciseCountLabel(item.exercise_count)}</span>
+                <span className="rounded-full border border-border bg-canvas px-2.5 py-0.5 text-ink">{exerciseCountLabel(item.exerciseCount)}</span>
                 {done ? (
                   <span className="font-medium text-success-strong">✓ Concluído</span>
                 ) : (
-                  <span className="text-muted">Liberado em {formatDate(item.released_at)}</span>
+                  <span className="text-muted">Liberado em {formatDate(item.releasedAt)}</span>
                 )}
               </div>
               <h2 className="font-semibold text-ink">{item.title}</h2>
@@ -73,14 +73,14 @@ async function MyPackages() {
                   role="progressbar"
                   aria-label={`Progresso em ${item.title}`}
                   aria-valuemin={0}
-                  aria-valuemax={item.exercise_count}
-                  aria-valuenow={item.attempted_exercises}
+                  aria-valuemax={item.exerciseCount}
+                  aria-valuenow={item.attemptedExercises}
                   className="h-2 overflow-hidden rounded-full bg-canvas"
                 >
                   <div className={`h-full rounded-full ${done ? "bg-success" : "bg-primary"}`} style={{ width: `${percent}%` }} />
                 </div>
                 <p className="text-xs text-muted">
-                  {item.attempted_exercises} de {item.exercise_count} respondidos
+                  {item.attemptedExercises} de {item.exerciseCount} respondidos
                 </p>
               </div>
             </Link>

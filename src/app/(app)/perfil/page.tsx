@@ -2,16 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ApiUnavailable } from "@/components/app/api-unavailable";
+import { LoadError } from "@/components/app/load-error";
 import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
-import { CompleteProfileCard } from "@/components/profile/complete-profile-card";
-import { ProfileSummary } from "@/components/profile/profile-summary";
+import { CompleteProfileCard } from "@/features/account/components/complete-profile-card";
+import { ProfileSummary } from "@/features/account/components/profile-summary";
 import { Alert } from "@/components/ui/alert";
-import { profileOf } from "@/lib/api/account";
-import { HOME_PATH, ONBOARDING_PATH, PROFILE_EDIT_PATH, PROFILE_PATH } from "@/lib/auth/constants";
-import { loadCurrentAccount } from "@/lib/auth/current-account";
-import { ROLE_COPY } from "@/lib/profile/roles";
+import { profileOf, ROLE_COPY } from "@/features/account/roles";
+import { HOME_PATH, ONBOARDING_PATH, PROFILE_EDIT_PATH, PROFILE_PATH } from "@/lib/routes";
+import { loadCurrentAccount } from "@/features/account/server/current-account";
 
 export const metadata: Metadata = {
   title: "Meu perfil",
@@ -29,7 +28,7 @@ export default function ProfilePage({ searchParams }: { searchParams: SearchPara
 
 async function ProfileView({ searchParams }: { searchParams: SearchParams }) {
   const [{ user, account }, params] = await Promise.all([loadCurrentAccount(), searchParams]);
-  if (!account) return <ApiUnavailable retryHref={PROFILE_PATH} />;
+  if (!account) return <LoadError retryHref={PROFILE_PATH} />;
   const profile = profileOf(account);
   if (!account.role || !profile) redirect(ONBOARDING_PATH);
 
