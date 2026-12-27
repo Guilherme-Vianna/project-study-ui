@@ -37,8 +37,9 @@ backend (`project-study-api`) was ported to `src/features/*/server` and extends 
    persisted Firebase user without asking for credentials again.
 5. `src/proxy.ts` only does optimistic redirects by cookie presence (`PROTECTED_PATHS`; keep its `matcher` in sync); pages
    re-verify via `loadCurrentAccount()` or the guards. A rejected session goes to `REJECTED_SESSION_PATH`, which drops the cookie.
-6. The role comes from the database (a row in `teachers` or `students`). Registration takes an
-   advisory lock to keep one role per account. Nothing is written to Firebase, so no service account is needed.
+6. The role comes from the database (a row in `teachers` or `students`); an advisory lock keeps one role per account.
+7. In development only, `ActingAs` floats on every page and stores a uid in the `acting-as` cookie: `getSessionUser` returns that
+   person, `getSignedInUser` the real one. `canActAs()` (`NODE_ENV`) is the gate; writes and history belong to the acted person.
 
 ## Server layers
 
@@ -66,7 +67,7 @@ backend (`project-study-api`) was ported to `src/features/*/server` and extends 
 
 ## Tests
 
-- **At most 100 tests in total**, and the suite must stay fast (about 10 s). To add one, merge or replace another.
+- **At most 100 tests in total**, and the suite must stay fast (about 10 s). To add one, merge or replace another. CI also builds.
 - `tests/db` (52): services against real Postgres, called as a user with `as(user, () => …)`. Each test registers its own
   accounts, so nothing is truncated and files run in parallel. Firebase and storage are in-memory (`tests/db/world.ts`).
 - `src/**/*.test.ts` (node) and `src/**/*.test.tsx` (jsdom), next to the code: pure rules, action messages, key flows.
@@ -122,7 +123,7 @@ src/
                        server/service.ts  business rules and queries (server-only)
                      account (profile, roles, guards, unregister), auth (login, session refresh), enrollments (invites,
                      students), subjects, exercises, images, plans, attempts (answers, reviews, practice), packages,
-                     mock-exams, learning-paths, skills, tour
+                     mock-exams, learning-paths, skills, tour, acting-as (development only)
   components/        shared UI: ui/ (MUI wrappers), app/ (shell, nav, page header, editor footer), brand/
   lib/               small helpers for client and server: routes, dates (time zone), people, text, url, draft-keys
   server/            infrastructure: db/ (schema, versioned, unit-of-work, migrate), auth/, env, errors, input, log,
@@ -146,5 +147,3 @@ pnpm lint && pnpm typecheck
 pnpm build
 pnpm db:generate --name <what>
 ```
-
-`.github/workflows/ci.yml` runs tests + lint + types and the build in parallel.

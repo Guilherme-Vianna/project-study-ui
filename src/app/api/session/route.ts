@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE } from "@/lib/routes";
+import { ACTING_AS_COOKIE, SESSION_COOKIE } from "@/lib/routes";
 import { verifyIdToken } from "@/server/auth/session";
 
 export async function POST(request: Request) {
@@ -30,6 +30,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE() {
-  (await cookies()).delete(SESSION_COOKIE);
+  const jar = await cookies();
+  jar.delete(SESSION_COOKIE);
+  jar.delete(ACTING_AS_COOKIE);
   return new NextResponse(null, { status: 204 });
 }

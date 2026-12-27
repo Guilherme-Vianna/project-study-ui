@@ -1,4 +1,6 @@
 export const SESSION_COOKIE = "session";
+/** Development only: Firebase uid of the person the developer acts as. */
+export const ACTING_AS_COOKIE = "acting-as";
 export const LOGIN_PATH = "/";
 export const REJECTED_SESSION_PARAM = "sessao-encerrada";
 /** Where the server sends a rejected session: the Proxy drops the cookie there instead of sending the user back. */

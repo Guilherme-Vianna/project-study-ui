@@ -3,6 +3,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { SESSION_COOKIE } from "@/lib/routes";
+import { getActedUser } from "./acting-as";
 
 export type SessionUser = {
   uid: string;
@@ -40,7 +41,8 @@ export async function verifyIdToken(
   };
 }
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+/** Who owns the session token. Services want `getSessionUser`, which follows "act as" in development. */
+export async function getSignedInUser(): Promise<SessionUser | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   await connection();
@@ -50,4 +52,9 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   } catch {
     return null;
   }
+}
+
+export async function getSessionUser(): Promise<SessionUser | null> {
+  const user = await getSignedInUser();
+  return user && ((await getActedUser()) ?? user);
 }
