@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { PageLoading } from "@/components/app/page-loading";
 import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button-link";
-import { PencilIcon } from "@/components/ui/icons";
+import { ExportIcon, PencilIcon } from "@/components/ui/icons";
 import { Panel } from "@/components/ui/panel";
 import { requireTeacherAccount } from "@/features/account/server/guards";
 import { deleteLearningPathAction } from "@/features/learning-paths/actions";
@@ -45,12 +45,18 @@ async function LearningPathDetail({ params, searchParams }: PageProps<"/trilhas/
         title={path.title}
         description={path.description ?? undefined}
         actions={
-          <ButtonLink href={`${href}/editar`}>
-            <PencilIcon /> Editar trilha
-          </ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href={`/api/learning-paths/${path.id}/export`} variant="secondary" download>
+              <ExportIcon /> Exportar
+            </ButtonLink>
+            <ButtonLink href={`${href}/editar`}>
+              <PencilIcon /> Editar trilha
+            </ButtonLink>
+          </div>
         }
       />
       {query.salvo === "criado" && <Alert tone="success">Trilha criada.</Alert>}
+      {query.salvo === "importado" && <Alert tone="success">Trilha importada.</Alert>}
       {query.salvo === "editado" && <Alert tone="success">Alterações salvas.</Alert>}
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Panel title="Etapas">

@@ -68,7 +68,7 @@ backend (`project-study-api`) was ported to `src/features/*/server` and extends 
 ## Tests
 
 - **At most 100 tests in total**, and the suite must stay fast (about 10 s). To add one, merge or replace another. CI also builds.
-- `tests/db` (52): services against real Postgres, called as a user with `as(user, () => …)`. Each test registers its own
+- `tests/db` (53): services against real Postgres, called as a user with `as(user, () => …)`. Each test registers its own
   accounts, so nothing is truncated and files run in parallel. Firebase and storage are in-memory (`tests/db/world.ts`).
 - `src/**/*.test.ts` (node) and `src/**/*.test.tsx` (jsdom), next to the code: pure rules, action messages, key flows.
 
@@ -79,6 +79,7 @@ backend (`project-study-api`) was ported to `src/features/*/server` and extends 
 - Exercises with any multiple choice question accept one attempt; open-only ones are unlimited.
 - Students never see a package until the teacher releases it to them. Learning paths (one subject, linear steps: theory,
   exercises or a reusable mock exam with optional minimum score, 1–100 %) are teacher-only for now.
+  They travel as JSON (`server/transfer.ts`): refs instead of ids, no images or skills; importing reuses equal content.
 - Content in use answers 409 on delete. UI and Zod share the limit constants of each feature.
 - Destructive actions go through `ConfirmDialog`; mutations call `refresh()` from `next/cache`.
 - Pass `today` from the server to client components; never call `new Date()` while rendering one.

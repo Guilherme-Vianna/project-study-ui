@@ -54,6 +54,7 @@ const pathInput = z.object({
 });
 
 type StepInput = z.infer<typeof stepInput>;
+type PathInput = z.infer<typeof pathInput>;
 
 function loadPaths(where: SQL | undefined) {
   return db().query.learningPaths.findMany({
@@ -180,14 +181,16 @@ export const getLearningPath = service(async (pathId: string): Promise<LearningP
   return toPath(await findOwned(teacher.id, pathId));
 });
 
+export async function insertLearningPath(uow: UnitOfWork, teacherId: string, { steps, ...values }: PathInput): Promise<string> {
+  const { id } = await uow.insert(learningPaths, { teacherId, ...values });
+  await syncSteps(uow, id, [], steps);
+  return id;
+}
+
 export const createLearningPath = service(async (payload: LearningPathPayload): Promise<{ id: string }> => {
   const teacher = await requireTeacher();
-  const { steps, ...values } = await parsePath(teacher.id, payload, []);
-  return write(teacher.firebaseUid, async (uow) => {
-    const { id } = await uow.insert(learningPaths, { teacherId: teacher.id, ...values });
-    await syncSteps(uow, id, [], steps);
-    return { id };
-  });
+  const data = await parsePath(teacher.id, payload, []);
+  return write(teacher.firebaseUid, async (uow) => ({ id: await insertLearningPath(uow, teacher.id, data) }));
 });
 
 export const replaceLearningPath = service(async (pathId: string, payload: LearningPathPayload): Promise<{ id: string }> => {

@@ -87,14 +87,16 @@ export const getMockExam = service(async (mockExamId: string): Promise<MockExam>
   return toMockExam(await findOwned(teacher.id, mockExamId));
 });
 
+export async function insertMockExam(uow: UnitOfWork, teacherId: string, { exerciseIds, ...values }: MockExamPayload): Promise<string> {
+  const { id } = await uow.insert(mockExams, { teacherId, ...values });
+  await syncItems(uow, id, [], exerciseIds);
+  return id;
+}
+
 export const createMockExam = service(async (payload: MockExamPayload): Promise<{ id: string }> => {
   const teacher = await requireTeacher();
-  const { exerciseIds, ...values } = await parseMockExam(teacher.id, payload);
-  return write(teacher.firebaseUid, async (uow) => {
-    const { id } = await uow.insert(mockExams, { teacherId: teacher.id, ...values });
-    await syncItems(uow, id, [], exerciseIds);
-    return { id };
-  });
+  const data = await parseMockExam(teacher.id, payload);
+  return write(teacher.firebaseUid, async (uow) => ({ id: await insertMockExam(uow, teacher.id, data) }));
 });
 
 export const replaceMockExam = service(async (mockExamId: string, payload: MockExamPayload): Promise<{ id: string }> => {

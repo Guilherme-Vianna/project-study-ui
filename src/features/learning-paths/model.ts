@@ -3,6 +3,16 @@ import { isWebUrl, normalizeWebUrl } from "@/lib/url";
 
 export const PATH_LIMITS = { title: 200, description: 5000, content: 20000, url: 2048, steps: 50, links: 20, exercises: 100 };
 
+export const PATH_FILE_FORMAT = "project-study/learning-path";
+/** Below the 1 MB that Next.js accepts in a server action. */
+export const PATH_FILE_BYTES = 1_000_000;
+export const PATH_FILE_TOO_LARGE = "O arquivo passa de 1 MB. Divida a trilha em partes menores e importe cada uma.";
+
+export function pathFileName(title: string) {
+  const slug = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 80).replace(/^-|-$/g, "");
+  return `trilha-${slug || "exportada"}.json`;
+}
+
 export type StepKind = "theory" | "exercises" | "mock_exam";
 
 export const STEP_KINDS: { value: StepKind; label: string; description: string }[] = [

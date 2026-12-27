@@ -47,7 +47,7 @@ const questionInput = z
     "Options do not match the question type",
   );
 
-const exerciseInput = z.object({
+export const exerciseInput = z.object({
   title: input.requiredText(LIMITS.title),
   statement: text,
   estimatedHours: input.hours.nullable(),
@@ -146,16 +146,18 @@ export const getExercise = service(async (exerciseId: string): Promise<Exercise>
   return toExercise(await findOwned(teacher.id, exerciseId));
 });
 
+export async function insertExercise(uow: UnitOfWork, teacherId: string, data: ExerciseInput): Promise<string> {
+  const { id } = await uow.insert(exercises, { teacherId, ...scalars(data) });
+  await syncQuestions(uow, id, [], data.questions);
+  await syncLinks(uow, id, NO_PARTS, data);
+  return id;
+}
+
 export const createExercise = service(async (payload: ExercisePayload): Promise<Exercise> => {
   const teacher = await requireTeacher();
   const data = exerciseInput.parse(payload);
   await validateReferences(teacher.id, data);
-  const id = await write(teacher.firebaseUid, async (uow) => {
-    const exercise = await uow.insert(exercises, { teacherId: teacher.id, ...scalars(data) });
-    await syncQuestions(uow, exercise.id, [], data.questions);
-    await syncLinks(uow, exercise.id, NO_PARTS, data);
-    return exercise.id;
-  });
+  const id = await write(teacher.firebaseUid, (uow) => insertExercise(uow, teacher.id, data));
   return toExercise(await findOwned(teacher.id, id));
 });
 

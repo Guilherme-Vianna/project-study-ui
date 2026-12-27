@@ -10,6 +10,7 @@ import { LinkRow, RowIcon } from "@/components/ui/row-list";
 import { SearchableRows } from "@/components/ui/searchable-rows";
 import { StatusText } from "@/components/ui/status-text";
 import { requireTeacherAccount } from "@/features/account/server/guards";
+import { ImportPathButton } from "@/features/learning-paths/components/import-path-button";
 import { stepCountLabel } from "@/features/learning-paths/model";
 import { listLearningPaths } from "@/features/learning-paths/server/service";
 import { formatDate } from "@/lib/dates";
@@ -24,9 +25,12 @@ export default function LearningPathsPage() {
         title="Trilhas"
         description="Monte uma sequência de etapas com teoria, exercícios e simulados. Por enquanto, só você vê suas trilhas."
         actions={
-          <ButtonLink href={`${LEARNING_PATHS_PATH}/novo`}>
-            <PlusIcon /> Nova trilha
-          </ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            <ImportPathButton />
+            <ButtonLink href={`${LEARNING_PATHS_PATH}/novo`}>
+              <PlusIcon /> Nova trilha
+            </ButtonLink>
+          </div>
         }
       />
       <Suspense fallback={<PageLoading label="Carregando trilhas…" />}>

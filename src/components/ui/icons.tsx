@@ -36,4 +36,6 @@ export {
   ChevronRight as ForwardIcon,
   Moon as MoonIcon,
   Sun as SunIcon,
+  Download as ExportIcon,
+  Upload as ImportIcon,
 } from "lucide-react";

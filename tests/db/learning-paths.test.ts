@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { unregister } from "@/features/account/server/service";
-import { deleteExercise } from "@/features/exercises/server/service";
+import { deleteExercise, listMyExercises } from "@/features/exercises/server/service";
 import type { StepPayload } from "@/features/learning-paths/model";
 import {
   createLearningPath,
@@ -9,8 +9,9 @@ import {
   listLearningPaths,
   replaceLearningPath,
 } from "@/features/learning-paths/server/service";
+import { exportLearningPath, importLearningPath } from "@/features/learning-paths/server/transfer";
 import { createMockExam, deleteMockExam, getMockExam, listMockExams, replaceMockExam } from "@/features/mock-exams/server/service";
-import { deleteSubject } from "@/features/subjects/server/service";
+import { deleteSubject, listMySubjects } from "@/features/subjects/server/service";
 import { learningPathStepsHistory } from "@/server/db/schema";
 import { as, failsWith, newExercise, newSubject, operations, register, type Person } from "./world";
 
@@ -75,6 +76,26 @@ describe("learning paths and mock exams", () => {
       422,
       "invalid_input",
     );
+  });
+
+  it("travels as a file to another teacher and reuses what the owner already has", async () => {
+    const { teacher, path } = await scenario();
+    const file = JSON.parse(JSON.stringify(await as(teacher, () => exportLearningPath(path.id))));
+    const count = async (person: Person) =>
+      (await Promise.all([listMySubjects, listMyExercises, listMockExams, listLearningPaths].map((list) => as<unknown[]>(person, list)))).map((rows) => rows.length);
+
+    await as(teacher, () => importLearningPath(file));
+    expect(await count(teacher)).toEqual([1, 2, 1, 2]);
+
+    const other = await register("teacher");
+    const copy = await as(other, () => importLearningPath(file));
+    expect(await count(other)).toEqual([1, 2, 1, 1]);
+    expect(await as(other, () => exportLearningPath(copy.id))).toEqual(file);
+
+    await failsWith(as(other, () => exportLearningPath(path.id)), 404);
+    const broken = { ...file, exercises: file.exercises.slice(1) };
+    await failsWith(as(other, () => importLearningPath(broken)), 422, "invalid_input");
+    expect(await count(other)).toEqual([1, 2, 1, 1]);
   });
 
   it("protects content in use and drops deleted exercises", async () => {
